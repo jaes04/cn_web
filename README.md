@@ -10,12 +10,16 @@ cp .env.example .env
 npm run dev
 ```
 
+## Cambiar de club
+
+Cada club tiene su carpeta en `clubes/`, con sus colores y sus imágenes: [cómo crear otro](clubes/README.md).
+
 ## Publicar en Cloudflare Pages
 
 1. Sube el repositorio a GitHub como **privado**.
 2. En Cloudflare Pages, *Create a project* → *Connect to Git* → elige el repositorio.
 3. Build command: `npm run build` · Output directory: `dist` · Framework preset: Vite.
-4. Variables de entorno del proyecto: `VITE_MODO=demo`. No pongas `VITE_API_URL` en producción.
+4. Variables de entorno del proyecto: `VITE_MODO=demo` y `VITE_CLUB`. No pongas `VITE_API_URL` en producción.
 5. Despliega. `public/_redirects` ya resuelve las rutas internas del SPA.
 
 `robots.txt` y la etiqueta `noindex` evitan que la demo aparezca en buscadores.

@@ -1,40 +1,39 @@
 import { NavLink } from "react-router-dom";
-import { Waves, LayoutDashboard, Users, CalendarDays, ClipboardCheck, Newspaper, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { esCuerpoTecnico } from "../dominio.js";
 import { modo } from "../api/index.js";
+import Escudo from "./Escudo.jsx";
+import Icono from "./Icono.jsx";
 
 const vistas = [
-  { ruta: "/", nombre: "Panel", icono: LayoutDashboard, soloTecnico: true },
-  { ruta: "/atletas", nombre: "Atletas", icono: Users, soloTecnico: true },
-  { ruta: "/grupos", nombre: "Grupos y horarios", icono: CalendarDays, soloTecnico: true },
-  { ruta: "/asistencia", nombre: "Asistencia", icono: ClipboardCheck, soloTecnico: true },
-  { ruta: "/noticias", nombre: "Noticias", icono: Newspaper },
+  { ruta: "/", nombre: "Panel", icono: "panel", soloTecnico: true },
+  { ruta: "/atletas", nombre: "Atletas", icono: "atletas", soloTecnico: true },
+  { ruta: "/grupos", nombre: "Grupos y horarios", icono: "grupos", soloTecnico: true },
+  { ruta: "/asistencia", nombre: "Asistencia", icono: "asistencia", soloTecnico: true },
+  { ruta: "/noticias", nombre: "Noticias", icono: "noticias" },
 ];
 
 export default function Lateral({ club, usuario, alSalir }) {
   return (
     <nav className="lateral">
       <div className="marca">
-        <Waves size={20} strokeWidth={2.4} />
+        <Escudo />
         <span>{club.nombre}</span>
       </div>
 
       <ul className="menu">
-        {vistas.filter((v) => !v.soloTecnico || esCuerpoTecnico(usuario)).map((v) => {
-          const Icono = v.icono;
-          return (
-            <li key={v.ruta}>
-              <NavLink
-                to={v.ruta}
-                end={v.ruta === "/"}
-                className={({ isActive }) => (isActive ? "menu__item menu__item--activo" : "menu__item")}
-              >
-                <Icono size={17} strokeWidth={2.2} />
-                <span>{v.nombre}</span>
-              </NavLink>
-            </li>
-          );
-        })}
+        {vistas.filter((v) => !v.soloTecnico || esCuerpoTecnico(usuario)).map((v) => (
+          <li key={v.ruta}>
+            <NavLink
+              to={v.ruta}
+              end={v.ruta === "/"}
+              className={({ isActive }) => (isActive ? "menu__item menu__item--activo" : "menu__item")}
+            >
+              <Icono nombre={v.icono} />
+              <span>{v.nombre}</span>
+            </NavLink>
+          </li>
+        ))}
       </ul>
 
       <div className="lateral__pie">

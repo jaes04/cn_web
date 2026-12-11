@@ -51,13 +51,14 @@ src/
   componentes/  piezas compartidas (Lateral, Cuerda, Etiqueta, Estado, Desplegable, Dialogo, Notificacion,
                 Comentarios, FormularioAtleta, AltaTutor, ClaveVinculacion, DocumentosAtleta)
   paginas/      Acceso, Panel, Atletas, Grupos, Asistencia, Noticias
-  estilos/      tokens.css (variables) + base.css (todo lo demás)
+  estilos/      base.css, todos los estilos
+  club.js       el club elegido y sus imágenes
+clubes/<club>/  colores.css, club.js e imagenes/: lo que cambia de un club a otro (ver clubes/README.md)
 ```
 
 Cada club tiene su propio dominio, así que la interfaz es de **un solo club** y no hay
-selector de club. En modo demo el club es `CN Jaes` (`src/datos/club.js`); en modo api cada
-despliegue lleva `VITE_CLUB_SLUG`, `VITE_CLUB_NOMBRE` y `VITE_CLUB_LOCALIDAD` (la API no tiene ruta
-del club). Lo que va sin token manda el slug: `listarNoticias` en la ruta, `iniciarSesion` y
+selector de club: `VITE_CLUB` elige la carpeta de `clubes/` de cada despliegue. `VITE_CLUB_SLUG`,
+`VITE_CLUB_NOMBRE` y `VITE_CLUB_LOCALIDAD` la corrigen en local (`.env.api`). Lo que va sin token manda el slug: `listarNoticias` en la ruta, `iniciarSesion` y
 `crearCuenta` en el cuerpo.
 
 ## Convenciones
@@ -68,16 +69,16 @@ del club). Lo que va sin token manda el slug: `listarNoticias` en la ruta, `inic
 - Términos del dominio en español y siempre iguales a los del backend: `Atleta`, `Grupo`,
   `Horario`, `Sesion`, `Asistencia`, `Club`.
 - Nada de librerías de componentes ni de CSS. Los estilos van en `base.css` con las variables
-  de `tokens.css`; no inventes colores nuevos fuera de esa paleta.
+  de `clubes/<club>/colores.css`, nunca con colores sueltos: si no, no cambian al cambiar de club.
 - En modo demo, sin `localStorage` ni `sessionStorage`: el estado vive en React y se pierde al
   recargar, a propósito, para que cada demo empiece limpia. En modo api, `localStorage` guarda
   **solo los tokens** (`src/api/sesion.js`): la API obliga a compartirlos entre pestañas.
-- Los iconos salen de `lucide-react`.
+- El escudo y los iconos del menú salen de la carpeta del club; los demás, de `lucide-react`.
 
 ## Diseño
 
 La identidad es de piscina, no de panel corporativo: azulejo y agua, con el corcho de calle
-(`--corcho`) reservado para avisos. Dos gestos propios que no se tocan sin hablarlo:
+(`--acento`) reservado para detalles. Dos gestos propios que no se tocan sin hablarlo:
 
 1. El panel abre con **la sesión que está ocurriendo ahora** y el botón de pasar lista, no con
    una rejilla de métricas.

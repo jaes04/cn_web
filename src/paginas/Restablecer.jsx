@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Waves, KeyRound } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { repo } from "../api/index.js";
 import { CONTRASENA_MINIMA } from "../dominio.js";
+import Escudo from "../componentes/Escudo.jsx";
 import { tokenRestablecer } from "../restablecer.js";
 
 export default function Restablecer({ club }) {
@@ -40,7 +41,7 @@ export default function Restablecer({ club }) {
     <main className="acceso">
       <div className="acceso__contenido">
         <div className="acceso__marca">
-          <Waves size={24} strokeWidth={2.4} />
+          <Escudo />
           <span>{club.nombre}</span>
         </div>
 

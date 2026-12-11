@@ -1,8 +1,4 @@
-// Cada club tiene su propio dominio y su propia instancia de la maqueta:
-// aquí no hay selector de club, solo el club de ejemplo.
-export const club = {
-  id: 1,
-  nombre: "CN Jaes",
-  localidad: "Guadalajara",
-  temporada: "2026/27",
-};
+import { club as elegido } from "../club.js";
+
+// Cada club tiene su propio dominio: aquí no hay selector, solo el de este despliegue.
+export const club = { id: 1, ...elegido, temporada: "2026/27" };

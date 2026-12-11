@@ -1,6 +1,7 @@
 // Repositorio real contra cn_servicies. Mismas funciones y misma forma de respuesta que el
 // simulado, así que cambiar de uno a otro no toca ni una pantalla. Contrato: ../api/docs/contratos-api.md.
 import { pedir, pedirTodo, tokens, aTokens, fijarAlCaducar, clubSlug, urlApi } from "./http.js";
+import { club } from "../club.js";
 import {
   usuarioDesdeApi, grupoDesdeApi, semanaDesdeApi, diasDe, fechaIso, elegirSesion, sesionDesdeApi, proximaDesdeApi,
   marcasDesdeApi, marcasHaciaApi, atletaDesdeApi, documentosDesdeApi, claveDesdeApi, atletaHaciaApi, tutorHaciaApi, noticiaDesdeApi, comentarioDesdeApi,
@@ -47,10 +48,10 @@ const abrirSesion = async (ruta, cuerpo) => {
 };
 
 export const repositorioApi = {
-  // La API no tiene ruta del club: es configuración de cada despliegue.
+  // La API no tiene ruta del club: sale de su carpeta en clubes/.
   obtenerClub: async () => ({
-    nombre: import.meta.env.VITE_CLUB_NOMBRE || clubSlug,
-    localidad: import.meta.env.VITE_CLUB_LOCALIDAD || "",
+    nombre: import.meta.env.VITE_CLUB_NOMBRE || club.nombre,
+    localidad: import.meta.env.VITE_CLUB_LOCALIDAD ?? club.localidad,
     temporada: "",
   }),
 

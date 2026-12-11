@@ -1,10 +1,11 @@
 // Cliente HTTP de cn_servicies: token, renovación y errores. Solo lo usa cliente.js.
+import { club } from "../club.js";
 import { crearAlmacenTokens, crearRenovador } from "./sesion.js";
 
 const base = (import.meta.env.VITE_API_URL ?? "http://localhost:8080/api/v1").replace(/\/+$/, "");
 // Las imágenes llegan como rutas absolutas de la API ("/api/v1/images/x.png"): les falta el origen.
 export const urlApi = (ruta) => new URL(ruta, new URL(base, globalThis.location?.href)).href;
-export const clubSlug = import.meta.env.VITE_CLUB_SLUG;
+export const clubSlug = import.meta.env.VITE_CLUB_SLUG || club.slug;
 
 // `message` de la API viene en español y se puede enseñar tal cual (contratos-api §1).
 export class ErrorApi extends Error {

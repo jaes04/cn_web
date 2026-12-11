@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Waves, LogIn, UserPlus } from "lucide-react";
+import { LogIn, UserPlus } from "lucide-react";
 import { repo, modo } from "../api/index.js";
 import { CONTRASENA_MINIMA } from "../dominio.js";
 import Olvido from "../componentes/Olvido.jsx";
+import Escudo from "../componentes/Escudo.jsx";
 import Cuerda from "../componentes/Cuerda.jsx";
 
 const camposVacios = { usuario: "", correo: "", contrasena: "", repetir: "", privacidad: false };
@@ -68,7 +69,7 @@ export default function Acceso({ club, alEntrar }) {
     <main className="acceso">
       <div className="acceso__contenido">
         <div className="acceso__marca">
-          <Waves size={24} strokeWidth={2.4} />
+          <Escudo />
           <span>{club.nombre}</span>
         </div>
 
