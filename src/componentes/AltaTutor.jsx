@@ -4,65 +4,62 @@ import { repo } from "../api/index.js";
 import { esMenor, nombreGrupo } from "../dominio.js";
 import Dialogo from "./Dialogo.jsx";
 import ClaveVinculacion from "./ClaveVinculacion.jsx";
-
-const parentescos = ["Madre", "Padre", "Tutor legal"];
+import CamposTutor, { limpiar, parentescos, tutorVacio } from "./CamposTutor.jsx";
 
 export default function AltaTutor({ atletas, grupos, alCerrar, alGuardar }) {
-  const menores = atletas.filter((a) => esMenor(a.anio)).sort((a, b) => a.nombre.localeCompare(b.nombre));
-  const [campos, setCampos] = useState({ nombre: "", parentesco: parentescos[0], atleta: "" });
+  const menores = atletas.filter((a) => esMenor(a.nacimiento)).sort((a, b) => a.nombre.localeCompare(b.nombre));
+  const [elegido, setElegido] = useState("");
+  const [tutor, setTutor] = useState(tutorVacio);
+  const [parentesco, setParentesco] = useState(parentescos[0]);
+  // Tras guardar, la misma ventana ofrece la clave: antes no hay vínculo que dar.
+  const [creado, setCreado] = useState(null);
   const [clave, setClave] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
 
-  const cambiar = (e) => setCampos((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  // Los id son números en la demo y textos en la API; el <select> solo da textos.
+  const atleta = menores.find((a) => String(a.id) === elegido);
 
   const guardar = async (e) => {
     e.preventDefault();
     setError(null);
     setGuardando(true);
     try {
-      const tutor = await repo.darAltaTutor({
-        nombre: campos.nombre.trim(),
-        parentesco: campos.parentesco,
-        atleta: menores.find((a) => String(a.id) === campos.atleta).id,
-        clave: clave?.clave ?? null,
-      });
-      alGuardar(tutor, clave);
+      setCreado(await repo.darAltaTutor(atleta.id, { tutor: limpiar(tutor), parentesco }));
     } catch (e) {
       setError(`No se pudo dar de alta al tutor: ${e.message}.`);
       setGuardando(false);
     }
   };
 
+  if (creado) {
+    const terminar = () => alGuardar(creado, atleta);
+    return (
+      <Dialogo titulo="Tutor dado de alta" subtitulo={`${creado.nombre} es tutor de ${atleta.nombre}.`} alCerrar={terminar}>
+        <div className="formulario">
+          <ClaveVinculacion tipo="tutor" atleta={atleta.id} clave={clave} alGenerar={setClave} />
+          <div className="dialogo__acciones">
+            <button type="button" className="boton boton--agua" onClick={terminar}>Listo</button>
+          </div>
+        </div>
+      </Dialogo>
+    );
+  }
+
   return (
-    <Dialogo titulo="Alta de tutor" subtitulo="Queda registrado como quien da el consentimiento del menor." alCerrar={alCerrar}>
+    <Dialogo titulo="Alta de tutor" subtitulo="Queda vinculado al atleta que tiene a cargo." alCerrar={alCerrar}>
       <form className="formulario" onSubmit={guardar}>
         <label className="campo">
-          Nombre y apellidos
-          <input name="nombre" value={campos.nombre} onChange={cambiar} required autoFocus />
+          Atleta a cargo
+          <select value={elegido} onChange={(e) => setElegido(e.target.value)} required autoFocus>
+            <option value="" disabled>Elige un atleta</option>
+            {menores.map((a) => (
+              <option key={a.id} value={a.id}>{[a.nombre, nombreGrupo(grupos, a.grupo)].filter(Boolean).join(" · ")}</option>
+            ))}
+          </select>
         </label>
 
-        <div className="campos-fila">
-          <label className="campo">
-            Parentesco
-            <select name="parentesco" value={campos.parentesco} onChange={cambiar}>
-              {parentescos.map((p) => (
-                <option key={p} value={p}>{p}</option>
-              ))}
-            </select>
-          </label>
-          <label className="campo">
-            Atleta a cargo
-            <select name="atleta" value={campos.atleta} onChange={cambiar} required>
-              <option value="" disabled>Elige un atleta</option>
-              {menores.map((a) => (
-                <option key={a.id} value={a.id}>{a.nombre} · {nombreGrupo(grupos, a.grupo)}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <ClaveVinculacion tipo="tutor" clave={clave} alGenerar={setClave} />
+        <CamposTutor tutor={tutor} parentesco={parentesco} alCambiarTutor={setTutor} alCambiarParentesco={setParentesco} />
 
         {error && <p className="acceso__error" role="alert">{error}</p>}
 

@@ -2,7 +2,7 @@ import { useState, useMemo, useCallback } from "react";
 import { Search, ChevronLeft, ShieldCheck, UserPlus, Pencil } from "lucide-react";
 import { repo } from "../api/index.js";
 import { usarDatos } from "../api/usarDatos.js";
-import { categoria, categorias, generos, esMenor, certificadoPronto, nombreGrupo, esCuerpoTecnico } from "../dominio.js";
+import { categoria, categorias, generos, esMenor, necesitaConsentimiento, certificadoPronto, nombreGrupo, esCuerpoTecnico } from "../dominio.js";
 import { Cargando, Fallo } from "../componentes/Estado.jsx";
 import Desplegable from "../componentes/Desplegable.jsx";
 import Etiqueta from "../componentes/Etiqueta.jsx";
@@ -21,7 +21,7 @@ export default function Atletas({ usuario }) {
   const [seleccion, setSeleccion] = useState(null);
   // "atleta" | "tutor" | "editar" | null
   const [ventana, setVentana] = useState(null);
-  // Última clave generada desde la ficha de cada atleta, por id.
+  // Última clave generada desde cada ficha, por atleta y tipo.
   const [claves, setClaves] = useState({});
   const [aviso, setAviso] = useState(null);
   // Sube tras cada alta para volver a pedir la lista.
@@ -70,19 +70,16 @@ export default function Atletas({ usuario }) {
   };
 
   const edicionGuardada = (actualizado) =>
-    trasGuardar({ titulo: `Datos de ${actualizado.nombre} guardados`, detalle: null });
+    trasGuardar({ titulo: `Datos de ${actualizado.nombre} guardados`, detalle: actualizado.aviso });
 
-  const altaAtletaGuardada = (nuevo, clave) =>
-    trasGuardar({
-      titulo: `Alta completada: ${nuevo.nombre}`,
-      detalle: clave ? `Clave de vinculación ${clave.clave}` : "Licencia federativa pendiente de tramitar.",
-    });
+  // Se abre su ficha: ahí están la clave y los papeles que faltan.
+  const altaAtletaGuardada = (nuevo) => {
+    setSeleccion(nuevo.id);
+    trasGuardar({ titulo: `Alta completada: ${nuevo.nombre}`, detalle: nuevo.aviso });
+  };
 
-  const altaTutorGuardada = (tutor, clave) =>
-    trasGuardar({
-      titulo: `${tutor.nombre} es tutor de ${atletas.find((a) => a.id === tutor.atleta)?.nombre ?? "un atleta"}`,
-      detalle: clave ? `Clave de vinculación ${clave.clave}` : null,
-    });
+  const altaTutorGuardada = (tutor, menor) =>
+    trasGuardar({ titulo: `${tutor.nombre} es tutor de ${menor.nombre}`, detalle: null });
 
   return (
     <>
@@ -192,7 +189,7 @@ export default function Atletas({ usuario }) {
             </button>
             <h2 className="ficha__nombre">{atleta.nombre}</h2>
             <p className="ficha__sub">
-              {categoria(atleta.anio)} · {nombreGrupo(grupos, atleta.grupo)}
+              {[categoria(atleta.anio), nombreGrupo(grupos, atleta.grupo)].filter(Boolean).join(" · ")}
             </p>
 
             {tecnico && (
@@ -204,42 +201,43 @@ export default function Atletas({ usuario }) {
             )}
 
             <dl className="ficha__datos">
-              <div><dt>Año de nacimiento</dt><dd>{atleta.anio}</dd></div>
+              <div><dt>Fecha de nacimiento</dt><dd>{new Date(`${atleta.nacimiento}T12:00`).toLocaleDateString("es-ES")}</dd></div>
               <div><dt>Género</dt><dd>{atleta.genero}</dd></div>
               <div><dt>Licencia federativa</dt><dd>{atleta.licencia}</dd></div>
               <div><dt>{/\d/.test(atleta.certificado) ? "Certificado médico válido hasta" : "Certificado médico"}</dt><dd>{atleta.certificado}</dd></div>
-              {esMenor(atleta.anio) && (
-                <div><dt>Tutor legal que dio el consentimiento</dt><dd>{atleta.tutor}</dd></div>
+              {esMenor(atleta.nacimiento) && (
+                <div><dt>Tutor legal</dt><dd>{atleta.tutor ?? "Sin registrar"}</dd></div>
               )}
             </dl>
 
             <DocumentosAtleta key={`documentos-${atleta.id}`} atleta={atleta} />
 
-            {tecnico && (
-              <ClaveVinculacion
-                key={atleta.id}
-                tipo="atleta"
-                atleta={atleta.id}
-                clave={claves[atleta.id] ?? null}
-                alGenerar={(nueva) => setClaves((prev) => ({ ...prev, [atleta.id]: nueva }))}
-              />
-            )}
+            {tecnico &&
+              (esMenor(atleta.nacimiento) ? ["atleta", "tutor"] : ["atleta"]).map((tipo) => (
+                <ClaveVinculacion
+                  key={`${atleta.id}-${tipo}`}
+                  tipo={tipo}
+                  atleta={atleta.id}
+                  clave={claves[`${atleta.id}-${tipo}`] ?? null}
+                  alGenerar={(nueva) => setClaves((prev) => ({ ...prev, [`${atleta.id}-${tipo}`]: nueva }))}
+                />
+              ))}
 
             <p className="nota">
               <ShieldCheck size={14} strokeWidth={2.2} />
-              {esMenor(atleta.anio)
-                ? "Menor sin capacidad de consentir por sí mismo: los datos se tratan con el consentimiento del tutor registrado."
-                : "El atleta consintió el tratamiento de sus datos al formalizar la inscripción."}
+              {necesitaConsentimiento(atleta.nacimiento)
+                ? "Tiene menos de 14 años: sus datos solo se tratan con el consentimiento de su tutor."
+                : "Desde los 14 años puede consentir por sí mismo el tratamiento de sus datos."}
             </p>
           </aside>
         )}
       </div>
 
       {ventana === "atleta" && (
-        <FormularioAtleta grupos={grupos} alCerrar={() => setVentana(null)} alGuardar={altaAtletaGuardada} />
+        <FormularioAtleta admin={usuario.admin} grupos={grupos} alCerrar={() => setVentana(null)} alGuardar={altaAtletaGuardada} />
       )}
       {ventana === "editar" && atleta && (
-        <FormularioAtleta key={atleta.id} atleta={atleta} grupos={grupos} alCerrar={() => setVentana(null)} alGuardar={edicionGuardada} />
+        <FormularioAtleta admin={usuario.admin} key={atleta.id} atleta={atleta} grupos={grupos} alCerrar={() => setVentana(null)} alGuardar={edicionGuardada} />
       )}
       {ventana === "tutor" && (
         <AltaTutor atletas={atletas} grupos={grupos} alCerrar={() => setVentana(null)} alGuardar={altaTutorGuardada} />

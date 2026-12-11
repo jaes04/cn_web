@@ -1,6 +1,6 @@
 // Nombres inventados. Nunca metas aquí datos reales de un club:
 // en cuanto el repo sube a internet dejarían de estar bajo tu control.
-export const atletas = [
+const fichas = [
   { id: 1, nombre: "Lucía Arribas", anio: 2009, genero: "Femenino", grupo: "g1", licencia: "Tramitada", certificado: "09/2027", tutor: null },
   { id: 2, nombre: "Hugo Peral", anio: 2008, genero: "Masculino", grupo: "g1", licencia: "Tramitada", certificado: "01/2027", tutor: null },
   { id: 3, nombre: "Naiara Solís", anio: 2009, genero: "Femenino", grupo: "g1", licencia: "Tramitada", certificado: "11/2026", tutor: null },
@@ -26,3 +26,10 @@ export const atletas = [
   { id: 19, nombre: "Paula Ínsua", anio: 1991, genero: "Femenino", grupo: "g5", licencia: "Tramitada", certificado: "10/2026", tutor: null },
   { id: 20, nombre: "Chema Duarte", anio: 1979, genero: "Masculino", grupo: "g5", licencia: "Pendiente", certificado: "03/2027", tutor: null },
 ];
+
+// La ficha completa, con una fecha de nacimiento inventada dentro de su año.
+export const atletas = fichas.map((a) => {
+  const [nombrePila, ...apellidos] = a.nombre.split(" ");
+  const nacimiento = `${a.anio}-${String((a.id % 12) + 1).padStart(2, "0")}-${String((a.id % 27) + 1).padStart(2, "0")}`;
+  return { ...a, nombrePila, apellidos: apellidos.join(" "), nacimiento, documento: null };
+});

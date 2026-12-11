@@ -23,6 +23,8 @@ export const usuarioDesdeApi = (u) => ({
   nombre: u.username,
   correo: u.email,
   rol: nombresRol.find(([r]) => u.roles.includes(r))?.[1] ?? "Familia",
+  // Asignar grupos es solo de administración.
+  admin: u.roles.includes("ROLE_ADMIN"),
   perfil: u.roles.some((r) => r === "ROLE_ADMIN" || r === "ROLE_TECHNICAL_STAFF") ? "tecnico" : "familia",
 });
 
@@ -131,6 +133,10 @@ export function atletaDesdeApi(a, { grupo = null, tutor = null, pendiente = null
   return {
     id: a.id,
     nombre,
+    nombrePila: a.firstName,
+    apellidos: a.lastName,
+    nacimiento: a.birthDate,
+    documento: a.dni ?? null,
     anio: Number(a.birthDate.slice(0, 4)),
     genero: a.gender === "FEMALE" ? "Femenino" : "Masculino",
     grupo,
@@ -140,6 +146,38 @@ export function atletaDesdeApi(a, { grupo = null, tutor = null, pendiente = null
     tutor: tutor ?? "Sin registrar",
   };
 }
+
+// Lo que se deja vacío no se manda.
+const sinVacios = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== "" && v != null));
+
+const parentescos = { Madre: "MOTHER", Padre: "FATHER", "Tutor legal": "LEGAL_GUARDIAN", Otro: "OTHER" };
+// Nunca ONLINE_FORM desde aquí: registraría la IP de quien teclea, no la de quien consiente.
+const evidencias = { papel: "PAPER_FORM", correo: "EMAIL" };
+
+export const tutorHaciaApi = ({ tutor, parentesco }) => ({
+  guardian: sinVacios({
+    firstName: tutor.nombre, lastName: tutor.apellidos, dni: tutor.documento, email: tutor.correo, phone: tutor.telefono,
+  }),
+  relationship: parentescos[parentesco],
+});
+
+// El consentimiento solo va en el alta: en una edición la API lo rechaza.
+export const atletaHaciaApi = (d) => ({
+  firstName: d.nombrePila,
+  lastName: d.apellidos,
+  birthDate: d.nacimiento,
+  gender: d.genero === "Femenino" ? "FEMALE" : "MALE",
+  dni: d.documento || null,
+  ...(d.consentimiento && {
+    guardianConsent: {
+      ...tutorHaciaApi(d.consentimiento),
+      evidenceType: evidencias[d.consentimiento.evidencia],
+      decisionDate: d.consentimiento.fecha,
+      dataProcessing: d.consentimiento.datos,
+      image: d.consentimiento.imagen,
+    },
+  }),
+});
 
 // La API no guarda archivos: solo si cada papel está en regla.
 export const documentosDesdeApi = (certificado, entregas) =>
@@ -151,7 +189,6 @@ export const documentosDesdeApi = (certificado, entregas) =>
     ...d,
     estado: estadosPapel[codigo] ?? "Sin datos",
     enRegla: codigo === "VALID" || codigo === "NOT_REQUIRED",
-    soloEstado: true,
   }));
 
 // --- Claves ---

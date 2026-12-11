@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  atletaDesdeApi, diasDe, documentosDesdeApi, elegirSesion, fechaIso, marcasDesdeApi, marcasHaciaApi,
+  atletaDesdeApi, atletaHaciaApi, diasDe, documentosDesdeApi, elegirSesion, fechaIso, marcasDesdeApi, marcasHaciaApi,
   noticiaDesdeApi, semanaDesdeApi, usuarioDesdeApi,
 } from "../src/api/adaptadores.js";
+import { edad, necesitaConsentimiento } from "../src/dominio.js";
 
 const sesion = (id, date, startTime, endTime, status = "SCHEDULED") => ({ id, date, startTime, endTime, status });
 const ahora = new Date(2026, 11, 11, 18, 30);
@@ -81,4 +82,29 @@ test("noticia: párrafos y resumen del principio", () => {
   assert.deepEqual(n.imagenes, []);
   const conFoto = noticiaDesdeApi({ id: "1", title: "T", content: "", createdAt: "2026-11-01T10:00:00", imageUrls: ["/i.png"] }, (r) => `http://api${r}`);
   assert.deepEqual(conFoto.imagenes, ["http://api/i.png"]);
+});
+
+test("la edad cuenta el cumpleaños, no solo el año", () => {
+  const hoy = new Date(2026, 11, 11);
+  assert.equal(edad("2012-12-11", hoy), 14);
+  assert.equal(edad("2012-12-12", hoy), 13);
+  assert.equal(necesitaConsentimiento("1990-01-01"), false);
+});
+
+test("alta de un menor de 14: consentimiento completo, también con un no a la imagen", () => {
+  const datos = {
+    nombrePila: "Ana", apellidos: "Pérez", nacimiento: "2018-04-17", genero: "Femenino", documento: "",
+    consentimiento: {
+      tutor: { nombre: "Marta", apellidos: "Gil", documento: "12345678Z", correo: "m@example.com", telefono: "" },
+      parentesco: "Madre", evidencia: "papel", fecha: "2026-12-01", datos: true, imagen: false,
+    },
+  };
+  assert.deepEqual(atletaHaciaApi(datos), {
+    firstName: "Ana", lastName: "Pérez", birthDate: "2018-04-17", gender: "FEMALE", dni: null,
+    guardianConsent: {
+      guardian: { firstName: "Marta", lastName: "Gil", dni: "12345678Z", email: "m@example.com" },
+      relationship: "MOTHER", evidenceType: "PAPER_FORM", decisionDate: "2026-12-01", dataProcessing: true, image: false,
+    },
+  });
+  assert.equal("guardianConsent" in atletaHaciaApi({ ...datos, consentimiento: undefined }), false);
 });

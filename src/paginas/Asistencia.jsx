@@ -26,15 +26,20 @@ export default function Asistencia({ asistencia, setAsistencia }) {
   const nadadores = sesion.atletas;
   const marcas = asistencia.sesion === sesion.id ? asistencia.marcas : sesion.marcas;
   const pendientes = nadadores.filter((a) => !marcas[a.id]).length;
+  const inicial = { sesion: sesion.id, marcas: sesion.marcas, guardadas: sesion.marcas };
   // Siempre a partir de lo último: dos toques seguidos no se pisan.
   const cambiarMarcas = (cambio) =>
-    setAsistencia((prev) => ({ sesion: sesion.id, marcas: cambio(prev.sesion === sesion.id ? prev.marcas : sesion.marcas) }));
+    setAsistencia((prev) => {
+      const actual = prev.sesion === sesion.id ? prev : inicial;
+      return { ...actual, marcas: cambio(actual.marcas, actual.guardadas) };
+    });
 
   const alternar = (id) => {
     setGuardado(false);
-    cambiarMarcas((prev) => {
+    cambiarMarcas((prev, guardadas) => {
       const copia = { ...prev };
-      const nuevo = siguienteEstado[prev[id]];
+      // Una marca ya guardada se cambia, pero la API no la deja quitar.
+      const nuevo = siguienteEstado[prev[id]] ?? (prev[id] && guardadas[id] ? "presente" : undefined);
       if (nuevo) copia[id] = nuevo;
       else delete copia[id];
       return copia;
@@ -57,7 +62,7 @@ export default function Asistencia({ asistencia, setAsistencia }) {
     setErrorGuardar(null);
     try {
       const guardadas = await repo.guardarAsistencia(sesion.id, marcas);
-      setAsistencia({ sesion: sesion.id, marcas: guardadas });
+      setAsistencia({ sesion: sesion.id, marcas: guardadas, guardadas });
       setGuardado(true);
     } catch (e) {
       setErrorGuardar(e.message);
@@ -83,7 +88,7 @@ export default function Asistencia({ asistencia, setAsistencia }) {
         </div>
       </div>
 
-      <p className="pista">Toca a un nadador para cambiar su estado: presente → ausente → justificada.</p>
+      <p className="pista">Toca a un nadador para cambiar su estado: presente → ausente → justificada → tarde.</p>
 
       <div className="bloque">
         <div className="bloque__grupo">

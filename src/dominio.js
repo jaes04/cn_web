@@ -16,7 +16,18 @@ export const categorias = ["Benjamín", "Alevín", "Infantil", "Júnior", "Absol
 
 export const generos = ["Femenino", "Masculino"];
 
-export const esMenor =(anio) => ANIO_TEMPORADA - anio < 18;
+// Años cumplidos hoy. `nacimiento`: "2015-04-17".
+export const edad = (nacimiento, hoy = new Date()) => {
+  const [anio, mes, dia] = nacimiento.split("-").map(Number);
+  const cumplidos = hoy.getFullYear() - anio;
+  const sinCumplir = hoy.getMonth() + 1 < mes || (hoy.getMonth() + 1 === mes && hoy.getDate() < dia);
+  return sinCumplir ? cumplidos - 1 : cumplidos;
+};
+
+export const esMenor = (nacimiento) => edad(nacimiento) < 18;
+
+// Por debajo de los 14 años consiente el tutor (LOPDGDD, art. 7): sin él no hay alta.
+export const necesitaConsentimiento = (nacimiento) => edad(nacimiento) < 14;
 
 // Avisa cuando el certificado caduca dentro de los próximos tres meses.
 export const certificadoPronto = (cert) => ["10/2026", "11/2026", "12/2026"].includes(cert);
@@ -26,5 +37,8 @@ export const esCuerpoTecnico = (usuario) => usuario?.perfil === "tecnico";
 
 export const nombreGrupo =(grupos, id) => grupos.find((g) => g.id === id)?.nombre ?? "";
 
-// presente -> ausente -> justificada -> sin marcar
-export const siguienteEstado = { undefined: "presente", presente: "ausente", ausente: "justificada", justificada: undefined };
+// presente -> ausente -> justificada -> tarde -> sin marcar
+export const siguienteEstado = { undefined: "presente", presente: "ausente", ausente: "justificada", justificada: "tarde", tarde: undefined };
+
+// El mínimo de la API; el resto de motivos los da ella en su mensaje.
+export const CONTRASENA_MINIMA = 12;

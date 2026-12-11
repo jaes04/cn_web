@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Lateral from "./componentes/Lateral.jsx";
 import { Cargando, Fallo } from "./componentes/Estado.jsx";
 import Panel from "./paginas/Panel.jsx";
@@ -8,11 +8,15 @@ import Grupos from "./paginas/Grupos.jsx";
 import Asistencia from "./paginas/Asistencia.jsx";
 import Noticias from "./paginas/Noticias.jsx";
 import Acceso from "./paginas/Acceso.jsx";
+import Restablecer from "./paginas/Restablecer.jsx";
+import { RUTA_RESTABLECER } from "./restablecer.js";
+import { esCuerpoTecnico } from "./dominio.js";
 import { repo, modo } from "./api/index.js";
 
 const sinAsistencia = { sesion: null, marcas: {} };
 
 export default function App() {
+  const { pathname } = useLocation();
   // Un dominio, un club: no se elige, se obtiene.
   const [club, setClub] = useState(null);
   // Sin sesión se ve la pantalla de acceso, esté en la ruta que esté.
@@ -48,10 +52,16 @@ export default function App() {
     return <main className="principal"><Cargando que="el club" /></main>;
   }
 
+  if (pathname === RUTA_RESTABLECER) {
+    return <Restablecer club={club} />;
+  }
+
   if (!usuario) {
     return <Acceso club={club} alEntrar={setUsuario} />;
   }
 
+  // La API solo da estas pantallas al cuerpo técnico; a las familias, las noticias.
+  const tecnico = esCuerpoTecnico(usuario);
   const salir = () => repo.cerrarSesion().finally(alSalir);
 
   return (
@@ -59,12 +69,16 @@ export default function App() {
       <Lateral club={club} usuario={usuario} alSalir={salir} />
       <main className="principal">
         <Routes>
-          <Route path="/" element={<Panel asistencia={asistencia} />} />
-          <Route path="/atletas" element={<Atletas usuario={usuario} />} />
-          <Route path="/grupos" element={<Grupos />} />
-          <Route path="/asistencia" element={<Asistencia asistencia={asistencia} setAsistencia={setAsistencia} />} />
+          {tecnico && (
+            <>
+              <Route path="/" element={<Panel asistencia={asistencia} />} />
+              <Route path="/atletas" element={<Atletas usuario={usuario} />} />
+              <Route path="/grupos" element={<Grupos />} />
+              <Route path="/asistencia" element={<Asistencia asistencia={asistencia} setAsistencia={setAsistencia} />} />
+            </>
+          )}
           <Route path="/noticias" element={<Noticias club={club} />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to={tecnico ? "/" : "/noticias"} replace />} />
         </Routes>
       </main>
     </div>

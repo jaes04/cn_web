@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Waves, LogIn, UserPlus } from "lucide-react";
 import { repo, modo } from "../api/index.js";
+import { CONTRASENA_MINIMA } from "../dominio.js";
+import Olvido from "../componentes/Olvido.jsx";
 import Cuerda from "../componentes/Cuerda.jsx";
-
-// El mínimo de la API; el resto de motivos los da ella en su mensaje.
-const CONTRASENA_MINIMA = 12;
 
 const camposVacios = { usuario: "", correo: "", contrasena: "", repetir: "", privacidad: false };
 
@@ -13,6 +12,16 @@ export default function Acceso({ club, alEntrar }) {
   const [campos, setCampos] = useState(camposVacios);
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
+  // Segundos que la API obliga a esperar tras demasiados intentos: insistir no sirve.
+  const [espera, setEspera] = useState(null);
+  useEffect(() => {
+    if (!espera) return undefined;
+    const temporizador = setTimeout(() => {
+      setEspera(null);
+      setError(null);
+    }, espera * 1000);
+    return () => clearTimeout(temporizador);
+  }, [espera]);
   const esRegistro = vista === "registro";
 
   const cambiar = (e) => {
@@ -50,6 +59,7 @@ export default function Acceso({ club, alEntrar }) {
       alEntrar(usuario);
     } catch (e) {
       setError(e.message);
+      setEspera(e.espera ?? null);
       setEnviando(false);
     }
   };
@@ -63,6 +73,8 @@ export default function Acceso({ club, alEntrar }) {
         </div>
 
         <div className="acceso__caja">
+          {vista === "olvido" ? <Olvido alVolver={() => cambiarVista("entrar")} /> : (
+          <>
           <div className="pestanas" role="tablist">
             <button
               role="tab"
@@ -131,11 +143,18 @@ export default function Acceso({ club, alEntrar }) {
 
             {error && <p className="acceso__error" role="alert">{error}</p>}
 
-            <button className="boton boton--agua boton--ancho" type="submit" disabled={enviando}>
+            <button className="boton boton--agua boton--ancho" type="submit" disabled={enviando || espera !== null}>
               {esRegistro ? <UserPlus size={17} strokeWidth={2.2} /> : <LogIn size={17} strokeWidth={2.2} />}
               {enviando ? "Un momento…" : esRegistro ? "Crear cuenta" : "Entrar"}
             </button>
+            {!esRegistro && (
+              <button type="button" className="enlace acceso__enlace" onClick={() => cambiarVista("olvido")}>
+                He olvidado mi contraseña
+              </button>
+            )}
           </form>
+          </>
+          )}
         </div>
 
         {modo === "demo" && <p className="acceso__pie">Datos de ejemplo: vale cualquier usuario y contraseña.</p>}

@@ -32,8 +32,7 @@ Los controla `VITE_MODO` en `.env`:
 
 El contrato de la API es `../api/docs/contratos-api.md`: no se inventan rutas. `http.js` lleva el
 token, la renovación y los errores; `sesion.js`, los tokens; `adaptadores.js` traduce las respuestas
-a las formas de las pantallas. Se prueban con `npm test`. Lo que aún no encaja con la API (altas y
-edición de atletas, alta de tutores) se rechaza con un aviso, nunca se manda a medias.
+a las formas de las pantallas. Se prueban con `npm test`.
 
 `src/api/index.js` elige uno y exporta `repo`. **Las pantallas importan `repo` y nunca hacen
 `fetch` directo.** Si añades una consulta, va en los dos repositorios con el mismo nombre y la

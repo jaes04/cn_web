@@ -8,11 +8,11 @@ const explicacion = {
 };
 
 const fechaCaducidad = (fecha) =>
-  new Date(fecha).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+  new Date(fecha).toLocaleDateString("es-ES", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 // La clave la genera el repositorio (el backend en modo api), nunca la pantalla.
-// `atleta` es el id de una ficha ya creada; en un alta todavía no existe.
-export default function ClaveVinculacion({ tipo, atleta = null, clave, alGenerar }) {
+// `atleta` es el id de su ficha.
+export default function ClaveVinculacion({ tipo, atleta, clave, alGenerar }) {
   const [generando, setGenerando] = useState(false);
   const [error, setError] = useState(null);
   const [copiada, setCopiada] = useState(false);
@@ -42,7 +42,7 @@ export default function ClaveVinculacion({ tipo, atleta = null, clave, alGenerar
   return (
     <div className="clave">
       <p className="clave__titulo">
-        <KeyRound size={15} strokeWidth={2.2} /> Clave de vinculación
+        <KeyRound size={15} strokeWidth={2.2} /> Clave para {tipo === "tutor" ? "su tutor" : "el atleta"}
       </p>
       <p className="clave__texto">{explicacion[tipo]}</p>
 
@@ -54,7 +54,7 @@ export default function ClaveVinculacion({ tipo, atleta = null, clave, alGenerar
               {copiada ? "Copiada" : "Copiar"}
             </button>
           </div>
-          <p className="clave__texto">Caduca el {fechaCaducidad(clave.caduca)}. Si generas otra, esta deja de valer.</p>
+          <p className="clave__texto">Sirve una sola vez y caduca el {fechaCaducidad(clave.caduca)}.</p>
         </>
       )}
 

@@ -14,8 +14,8 @@ que está pensado para hacerlo con el móvil en el borde, mojado, en treinta seg
 Aquí es donde una junta directiva se imagina usándolo. Guarda y vuelve al panel: el conteo
 ha cambiado.
 
-**3. Atletas (2 min).** Abre la ficha de un menor. Señala dos cosas: el tutor que dio el
-consentimiento, y que del certificado médico solo consta la fecha de validez. Esta es la
+**3. Atletas (2 min).** Abre la ficha de un menor. Señala dos cosas: quién es su tutor legal,
+y que del certificado médico solo consta la fecha de validez. Esta es la
 parte que les quita un miedo que ya tienen. Luego abre "Alta de tutor", genera la clave y
 explica que la familia la mete en su cuenta y ya ve a su hijo: nadie teclea datos dos veces.
 

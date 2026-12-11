@@ -2,8 +2,7 @@ import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 
 // Ventana modal sobre <dialog>: el navegador ya gestiona el foco, Escape y el fondo.
-// `amplio` para contenido que necesita anchura, como el visor de documentos.
-export default function Dialogo({ titulo, subtitulo, alCerrar, amplio = false, children }) {
+export default function Dialogo({ titulo, subtitulo, alCerrar, children }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -12,7 +11,7 @@ export default function Dialogo({ titulo, subtitulo, alCerrar, amplio = false, c
   }, []);
 
   return (
-    <dialog ref={ref} className={amplio ? "dialogo dialogo--amplio" : "dialogo"} onClose={alCerrar} aria-labelledby="dialogo-titulo">
+    <dialog ref={ref} className="dialogo" onClose={alCerrar} aria-labelledby="dialogo-titulo">
       <div className="dialogo__cabecera">
         <div>
           <h2 id="dialogo-titulo" className="dialogo__titulo">{titulo}</h2>

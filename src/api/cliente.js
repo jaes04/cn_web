@@ -1,16 +1,13 @@
 // Repositorio real contra cn_servicies. Mismas funciones y misma forma de respuesta que el
 // simulado, así que cambiar de uno a otro no toca ni una pantalla. Contrato: ../api/docs/contratos-api.md.
-import { pedir, pedirTodo, tokens, aTokens, fijarAlCaducar, clubSlug, urlApi, ErrorApi } from "./http.js";
+import { pedir, pedirTodo, tokens, aTokens, fijarAlCaducar, clubSlug, urlApi } from "./http.js";
 import {
   usuarioDesdeApi, grupoDesdeApi, semanaDesdeApi, diasDe, fechaIso, elegirSesion, sesionDesdeApi, proximaDesdeApi,
-  marcasDesdeApi, marcasHaciaApi, atletaDesdeApi, documentosDesdeApi, claveDesdeApi, noticiaDesdeApi, comentarioDesdeApi,
+  marcasDesdeApi, marcasHaciaApi, atletaDesdeApi, documentosDesdeApi, claveDesdeApi, atletaHaciaApi, tutorHaciaApi, noticiaDesdeApi, comentarioDesdeApi,
 } from "./adaptadores.js";
 
 const id = encodeURIComponent;
 const rutaNoticias = `/clubs/${id(clubSlug)}/posts/published`;
-
-// Lo que todavía no encaja con la API se rechaza: mejor un aviso que datos a medias.
-const pendiente = (que) => Promise.reject(new ErrorApi(`${que} todavía no está disponible desde la web`));
 
 // Un 404 aquí es una respuesta válida: no hay.
 const oNada = (promesa) => promesa.catch((e) => { if (e.estado === 404) return null; throw e; });
@@ -24,6 +21,20 @@ const gruposDeTemporada = async () => {
 };
 
 const porGrupo = async (grupos, consulta) => Promise.all(grupos.map((g) => consulta(g.id)));
+
+// El grupo va en otra petición. Si falla, la ficha ya está guardada: se avisa en vez de dar error,
+// que invitaría a repetir el alta.
+const conGrupo = async (ficha, antes, despues) => {
+  const atleta = { id: ficha.id, nombre: `${ficha.firstName} ${ficha.lastName}`, aviso: null };
+  if (!despues || despues === antes) return atleta;
+  const cuerpo = { athleteIds: [ficha.id], joinedOn: fechaIso(new Date()), ...(antes && { replacesGroupId: antes }) };
+  try {
+    await pedir(`/groups/${id(despues)}/athletes`, { method: "POST", cuerpo });
+  } catch (e) {
+    atleta.aviso = `No se le pudo asignar el grupo: ${e.message}.`;
+  }
+  return atleta;
+};
 
 const abrirSesion = async (ruta, cuerpo) => {
   tokens.guardar(aTokens(await pedir(ruta, { method: "POST", cuerpo: { clubSlug, ...cuerpo }, publica: true })));
@@ -87,14 +98,20 @@ export const repositorioApi = {
     ]);
     return documentosDesdeApi(certificado, entregas);
   },
-  abrirDocumento: () => pendiente("Abrir documentos"),
-
-  darAltaAtleta: () => pendiente("Dar de alta atletas"),
-  actualizarAtleta: () => pendiente("Editar los datos del atleta"),
-  darAltaTutor: () => pendiente("Dar de alta tutores"),
-  // La API solo da claves de una ficha que ya existe.
-  generarClave: async (tipo, atleta = null) => {
-    if (!atleta) return pendiente("Generar la clave antes de guardar la ficha");
+  darAltaAtleta: async (datos) => {
+    const ficha = await pedir("/athletes", { method: "POST", cuerpo: atletaHaciaApi(datos) });
+    return conGrupo(ficha, null, datos.grupo);
+  },
+  // `atleta`: la ficha tal como está ahora.
+  actualizarAtleta: async (atleta, datos) => {
+    const ficha = await pedir(`/athletes/${id(atleta.id)}`, { method: "PUT", cuerpo: atletaHaciaApi(datos) });
+    return conGrupo(ficha, atleta.grupo, datos.grupo);
+  },
+  darAltaTutor: async (atleta, datos) => {
+    const tutor = await pedir(`/athletes/${id(atleta)}/guardians`, { method: "POST", cuerpo: tutorHaciaApi(datos) });
+    return { nombre: `${tutor.firstName} ${tutor.lastName}` };
+  },
+  generarClave: async (tipo, atleta) => {
     const cuerpo = { type: tipo === "tutor" ? "TUTOR" : "ATHLETE" };
     return claveDesdeApi(await pedir(`/athlete-links/${id(atleta)}/key`, { method: "POST", cuerpo }));
   },
@@ -124,6 +141,10 @@ export const repositorioApi = {
   iniciarSesion: ({ usuario, contrasena }) => abrirSesion("/auth/login", { username: usuario, password: contrasena }),
   crearCuenta: ({ usuario, correo, contrasena }) =>
     abrirSesion("/auth/signup", { username: usuario, email: correo, password: contrasena }),
+  pedirRecuperacion: (email) =>
+    pedir("/auth/password-reset", { method: "POST", cuerpo: { clubSlug, email }, publica: true }),
+  restablecerContrasena: (token, newPassword) =>
+    pedir("/auth/password-reset/confirm", { method: "POST", cuerpo: { token, newPassword }, publica: true }),
   // Al arrancar: quién hay dentro, o null.
   restaurarSesion: async () => {
     if (!tokens.leer()) return null;

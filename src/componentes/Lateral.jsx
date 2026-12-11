@@ -1,12 +1,13 @@
 import { NavLink } from "react-router-dom";
 import { Waves, LayoutDashboard, Users, CalendarDays, ClipboardCheck, Newspaper, LogOut } from "lucide-react";
+import { esCuerpoTecnico } from "../dominio.js";
 import { modo } from "../api/index.js";
 
 const vistas = [
-  { ruta: "/", nombre: "Panel", icono: LayoutDashboard },
-  { ruta: "/atletas", nombre: "Atletas", icono: Users },
-  { ruta: "/grupos", nombre: "Grupos y horarios", icono: CalendarDays },
-  { ruta: "/asistencia", nombre: "Asistencia", icono: ClipboardCheck },
+  { ruta: "/", nombre: "Panel", icono: LayoutDashboard, soloTecnico: true },
+  { ruta: "/atletas", nombre: "Atletas", icono: Users, soloTecnico: true },
+  { ruta: "/grupos", nombre: "Grupos y horarios", icono: CalendarDays, soloTecnico: true },
+  { ruta: "/asistencia", nombre: "Asistencia", icono: ClipboardCheck, soloTecnico: true },
   { ruta: "/noticias", nombre: "Noticias", icono: Newspaper },
 ];
 
@@ -19,7 +20,7 @@ export default function Lateral({ club, usuario, alSalir }) {
       </div>
 
       <ul className="menu">
-        {vistas.map((v) => {
+        {vistas.filter((v) => !v.soloTecnico || esCuerpoTecnico(usuario)).map((v) => {
           const Icono = v.icono;
           return (
             <li key={v.ruta}>
