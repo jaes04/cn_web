@@ -132,7 +132,7 @@ a { color: inherit; text-decoration: none; }
 
 /* --- Parrilla de horarios --- */
 .parrilla { background: #fff; border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; }
-.parrilla__cabecera, .parrilla__fila { display: grid; grid-template-columns: 190px repeat(6, 1fr); }
+.parrilla__cabecera, .parrilla__fila { display: grid; grid-template-columns: 190px repeat(var(--dias, 6), 1fr); }
 .parrilla__cabecera { background: #FBFCFC; border-bottom: 1px solid var(--linea); }
 .parrilla__dia { padding: 10px; text-align: center; font-size: 12.5px; color: var(--apagado); font-weight: 580; }
 .parrilla__fila { border-bottom: 1px solid var(--linea); }
@@ -167,6 +167,11 @@ a { color: inherit; text-decoration: none; }
 .noticias { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; max-width: 780px; }
 .noticia { background: #fff; border: 1px solid var(--linea); border-radius: 10px; padding: 18px 20px; }
 .noticia--destacada { border-left: 4px solid var(--agua); }
+.noticia { display: flex; align-items: flex-start; gap: 20px; }
+.noticia__texto { flex: 1; min-width: 0; }
+.noticia__foto { display: block; flex: none; width: 200px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radio); background: var(--agua-clara); }
+.noticia__galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.noticia__galeria .noticia__foto { width: 100%; }
 .noticia__meta { display: flex; align-items: center; gap: 9px; margin: 0 0 7px; font-size: 12.5px; color: var(--apagado); }
 .noticia__titulo { font-size: 17px; font-weight: 620; letter-spacing: -0.01em; line-height: 1.3; margin: 0; }
 .noticia--destacada .noticia__titulo { font-size: 20px; }
@@ -278,7 +283,9 @@ a { color: inherit; text-decoration: none; }
   .ficha__cerrar { display: flex; }
   .ahora__titulo { font-size: 24px; }
   .parrilla { overflow-x: auto; }
-  .parrilla__cabecera, .parrilla__fila { grid-template-columns: 140px repeat(6, 88px); min-width: 668px; }
+  .parrilla__cabecera, .parrilla__fila { grid-template-columns: 140px repeat(var(--dias, 6), 88px); min-width: calc(140px + var(--dias, 6) * 88px); }
+  .noticia { flex-direction: column; align-items: stretch; gap: 14px; }
+  .noticia__foto { width: 100%; }
   .nadador { min-width: 100%; }
   .comentarios__formulario { flex-direction: column; align-items: stretch; }
   .campos-fila { grid-template-columns: 1fr; }

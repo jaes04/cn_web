@@ -32,8 +32,8 @@ export default function Comentarios({ noticia, alComentar }) {
       setNuevos((prev) => [...prev, comentario]);
       setTexto("");
       alComentar();
-    } catch {
-      setErrorEnvio("No se pudo publicar el comentario. Inténtalo de nuevo.");
+    } catch (e) {
+      setErrorEnvio(`No se pudo publicar el comentario: ${e.message}.`);
     } finally {
       setEnviando(false);
     }

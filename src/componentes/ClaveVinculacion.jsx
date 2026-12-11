@@ -14,13 +14,17 @@ const fechaCaducidad = (fecha) =>
 // `atleta` es el id de una ficha ya creada; en un alta todavía no existe.
 export default function ClaveVinculacion({ tipo, atleta = null, clave, alGenerar }) {
   const [generando, setGenerando] = useState(false);
+  const [error, setError] = useState(null);
   const [copiada, setCopiada] = useState(false);
 
   const generar = async () => {
     setGenerando(true);
+    setError(null);
     try {
       alGenerar(await repo.generarClave(tipo, atleta));
       setCopiada(false);
+    } catch (e) {
+      setError(e.message);
     } finally {
       setGenerando(false);
     }
@@ -53,6 +57,8 @@ export default function ClaveVinculacion({ tipo, atleta = null, clave, alGenerar
           <p className="clave__texto">Caduca el {fechaCaducidad(clave.caduca)}. Si generas otra, esta deja de valer.</p>
         </>
       )}
+
+      {error && <p className="acceso__error" role="alert">{error}.</p>}
 
       <button type="button" className="boton boton--fantasma" onClick={generar} disabled={generando}>
         <KeyRound size={15} strokeWidth={2.2} />

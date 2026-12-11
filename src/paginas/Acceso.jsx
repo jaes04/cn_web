@@ -3,7 +3,10 @@ import { Waves, LogIn, UserPlus } from "lucide-react";
 import { repo, modo } from "../api/index.js";
 import Cuerda from "../componentes/Cuerda.jsx";
 
-const camposVacios = { correo: "", contrasena: "", repetir: "", privacidad: false };
+// El mínimo de la API; el resto de motivos los da ella en su mensaje.
+const CONTRASENA_MINIMA = 12;
+
+const camposVacios = { usuario: "", correo: "", contrasena: "", repetir: "", privacidad: false };
 
 export default function Acceso({ club, alEntrar }) {
   const [vista, setVista] = useState("entrar");
@@ -25,7 +28,7 @@ export default function Acceso({ club, alEntrar }) {
   // Lo que el navegador no comprueba solo con `required` y `type="email"`.
   const comprobar = () => {
     if (!esRegistro) return null;
-    if (campos.contrasena.length < 8) return "La contraseña debe tener al menos 8 caracteres.";
+    if (campos.contrasena.length < CONTRASENA_MINIMA) return `La contraseña debe tener al menos ${CONTRASENA_MINIMA} caracteres.`;
     if (campos.contrasena !== campos.repetir) return "Las contraseñas no coinciden.";
     if (!campos.privacidad) return "Para crear la cuenta hay que aceptar la política de privacidad del club.";
     return null;
@@ -42,11 +45,11 @@ export default function Acceso({ club, alEntrar }) {
     setEnviando(true);
     try {
       const usuario = esRegistro
-        ? await repo.crearCuenta({ correo: campos.correo, contrasena: campos.contrasena })
-        : await repo.iniciarSesion({ correo: campos.correo, contrasena: campos.contrasena });
+        ? await repo.crearCuenta({ usuario: campos.usuario.trim(), correo: campos.correo, contrasena: campos.contrasena })
+        : await repo.iniciarSesion({ usuario: campos.usuario.trim(), contrasena: campos.contrasena });
       alEntrar(usuario);
-    } catch {
-      setError(esRegistro ? "No se pudo crear la cuenta. Puede que ese correo ya esté registrado." : "Correo o contraseña incorrectos.");
+    } catch (e) {
+      setError(e.message);
       setEnviando(false);
     }
   };
@@ -82,17 +85,23 @@ export default function Acceso({ club, alEntrar }) {
           <h1 className="acceso__titulo">{esRegistro ? "Crea tu cuenta en el club" : "Bienvenido de nuevo"}</h1>
           <p className="acceso__sub">
             {esRegistro
-              ? "Solo necesitas tu correo y una contraseña."
-              : "Entra con el correo que diste al inscribirte."}
+              ? "Necesitas un usuario, tu correo y una contraseña."
+              : "Entra con tu usuario del club."}
           </p>
 
           <Cuerda />
 
           <form className="formulario" onSubmit={enviar}>
             <label className="campo">
-              Correo electrónico
-              <input name="correo" type="email" value={campos.correo} onChange={cambiar} autoComplete="email" required />
+              Usuario
+              <input name="usuario" value={campos.usuario} onChange={cambiar} autoComplete="username" autoCapitalize="none" required />
             </label>
+            {esRegistro && (
+              <label className="campo">
+                Correo electrónico
+                <input name="correo" type="email" value={campos.correo} onChange={cambiar} autoComplete="email" required />
+              </label>
+            )}
             <label className="campo">
               Contraseña
               <input
@@ -103,6 +112,7 @@ export default function Acceso({ club, alEntrar }) {
                 autoComplete={esRegistro ? "new-password" : "current-password"}
                 required
               />
+              {esRegistro && <span className="campo__ayuda">Al menos {CONTRASENA_MINIMA} caracteres</span>}
             </label>
             {esRegistro && (
               <>
@@ -128,7 +138,7 @@ export default function Acceso({ club, alEntrar }) {
           </form>
         </div>
 
-        {modo === "demo" && <p className="acceso__pie">Datos de ejemplo: vale cualquier correo y contraseña.</p>}
+        {modo === "demo" && <p className="acceso__pie">Datos de ejemplo: vale cualquier usuario y contraseña.</p>}
       </div>
     </main>
   );

@@ -19,25 +19,28 @@ export default function Panel({ asistencia }) {
 
   const { sesion, grupos, atletas } = datos;
   const grupo = grupos.find((g) => g.id === sesion.grupo);
-  const convocados = atletas.filter((a) => a.grupo === sesion.grupo);
-  const marcados = convocados.filter((a) => asistencia[a.id]).length;
-  const ausentes = convocados.filter((a) => asistencia[a.id] === "ausente").length;
+  const convocados = sesion.atletas ?? [];
+  const marcas = asistencia.sesion === sesion.id ? asistencia.marcas : sesion.marcas ?? {};
+  const marcados = convocados.filter((a) => marcas[a.id]).length;
+  const ausentes = convocados.filter((a) => marcas[a.id] === "ausente").length;
 
   const avisos = [
     ...atletas.filter((a) => certificadoPronto(a.certificado)).map((a) => `Certificado médico de ${a.nombre} caduca en ${a.certificado}`),
+    ...atletas.filter((a) => a.avisoCertificado).map((a) => a.avisoCertificado),
     ...atletas.filter((a) => a.licencia === "Pendiente").map((a) => `Licencia federativa de ${a.nombre} sin tramitar`),
   ];
 
   return (
     <>
+      {grupo ? (
       <div className="ahora">
         <div>
           <p className="ahora__cuando">
             <Clock size={15} strokeWidth={2.4} /> {sesion.dia} · {sesion.hora}
           </p>
-          <h1 className="ahora__titulo">{grupo.nombre} está en el agua</h1>
+          <h1 className="ahora__titulo">{sesion.enCurso ? `${grupo.nombre} está en el agua` : `${grupo.nombre}, sesión de hoy`}</h1>
           <p className="ahora__lugar">
-            {sesion.piscina} · {grupo.descripcion} · {grupo.tecnico}
+            {[sesion.piscina, grupo.descripcion, grupo.tecnico].filter(Boolean).join(" · ")}
           </p>
           <button className="boton boton--claro" onClick={() => navegar("/asistencia")}>
             <ClipboardCheck size={17} strokeWidth={2.2} />
@@ -55,6 +58,11 @@ export default function Panel({ asistencia }) {
           </div>
         </div>
       </div>
+      ) : (
+        <div className="cabecera">
+          <h1 className="titulo">Hoy no hay sesiones</h1>
+        </div>
+      )}
 
       <Cuerda />
 

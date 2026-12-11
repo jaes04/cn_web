@@ -178,7 +178,7 @@ export default function Atletas({ usuario }) {
                 <td>{categoria(a.anio)}</td>
                 <td>{nombreGrupo(grupos, a.grupo)}</td>
                 <td className="td--num">
-                  {certificadoPronto(a.certificado) ? <Etiqueta tono="aviso">{a.certificado}</Etiqueta> : <span className="apagado">{a.certificado}</span>}
+                  {certificadoPronto(a.certificado) || a.avisoCertificado ? <Etiqueta tono="aviso">{a.certificado}</Etiqueta> : <span className="apagado">{a.certificado}</span>}
                 </td>
               </tr>
             ))}
@@ -207,7 +207,7 @@ export default function Atletas({ usuario }) {
               <div><dt>Año de nacimiento</dt><dd>{atleta.anio}</dd></div>
               <div><dt>Género</dt><dd>{atleta.genero}</dd></div>
               <div><dt>Licencia federativa</dt><dd>{atleta.licencia}</dd></div>
-              <div><dt>Certificado médico válido hasta</dt><dd>{atleta.certificado}</dd></div>
+              <div><dt>{/\d/.test(atleta.certificado) ? "Certificado médico válido hasta" : "Certificado médico"}</dt><dd>{atleta.certificado}</dd></div>
               {esMenor(atleta.anio) && (
                 <div><dt>Tutor legal que dio el consentimiento</dt><dd>{atleta.tutor}</dd></div>
               )}

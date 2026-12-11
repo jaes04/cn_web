@@ -3,7 +3,7 @@
 Ensayado en este orden, la demo cuenta una historia en vez de ser un paseo por pantallas.
 
 **0. Acceso (15 s).** Enseña que existe "Crear cuenta" y la casilla del tutor legal, pero
-entra por "Iniciar sesión" con cualquier correo: no rellenes el registro delante de ellos.
+entra por "Iniciar sesión" con cualquier usuario: no rellenes el registro delante de ellos.
 
 **1. Panel (1 min).** No empieces explicando el producto. Empieza por lo que ven:
 "esto es lo que tiene delante el entrenador al llegar al vaso". Grupo en el agua, cuántos

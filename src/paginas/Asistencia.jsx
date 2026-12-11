@@ -8,24 +8,31 @@ import { Cargando, Fallo } from "../componentes/Estado.jsx";
 export default function Asistencia({ asistencia, setAsistencia }) {
   const [guardando, setGuardando] = useState(false);
   const [guardado, setGuardado] = useState(false);
+  const [errorGuardar, setErrorGuardar] = useState(null);
 
   const { datos, error, cargando } = usarDatos(() =>
-    Promise.all([repo.obtenerSesionActual(), repo.listarGrupos(), repo.listarAtletas()]).then(
-      ([sesion, grupos, atletas]) => ({ sesion, grupos, atletas })
+    Promise.all([repo.obtenerSesionActual(), repo.listarGrupos()]).then(
+      ([sesion, grupos]) => ({ sesion, grupos })
     )
   );
 
   if (cargando) return <Cargando que="la lista" />;
   if (error) return <Fallo error={error} />;
 
-  const { sesion, grupos, atletas } = datos;
+  const { sesion, grupos } = datos;
   const grupo = grupos.find((g) => g.id === sesion.grupo);
-  const nadadores = atletas.filter((a) => a.grupo === sesion.grupo);
-  const pendientes = nadadores.filter((a) => !asistencia[a.id]).length;
+  if (!grupo) return <p className="cargando">Hoy no hay ninguna sesión en la que pasar lista.</p>;
+
+  const nadadores = sesion.atletas;
+  const marcas = asistencia.sesion === sesion.id ? asistencia.marcas : sesion.marcas;
+  const pendientes = nadadores.filter((a) => !marcas[a.id]).length;
+  // Siempre a partir de lo último: dos toques seguidos no se pisan.
+  const cambiarMarcas = (cambio) =>
+    setAsistencia((prev) => ({ sesion: sesion.id, marcas: cambio(prev.sesion === sesion.id ? prev.marcas : sesion.marcas) }));
 
   const alternar = (id) => {
     setGuardado(false);
-    setAsistencia((prev) => {
+    cambiarMarcas((prev) => {
       const copia = { ...prev };
       const nuevo = siguienteEstado[prev[id]];
       if (nuevo) copia[id] = nuevo;
@@ -36,7 +43,7 @@ export default function Asistencia({ asistencia, setAsistencia }) {
 
   const marcarRestantes = () => {
     setGuardado(false);
-    setAsistencia((prev) => {
+    cambiarMarcas((prev) => {
       const copia = { ...prev };
       nadadores.forEach((a) => {
         if (!copia[a.id]) copia[a.id] = "presente";
@@ -47,9 +54,13 @@ export default function Asistencia({ asistencia, setAsistencia }) {
 
   const guardar = async () => {
     setGuardando(true);
+    setErrorGuardar(null);
     try {
-      await repo.guardarAsistencia(asistencia);
+      const guardadas = await repo.guardarAsistencia(sesion.id, marcas);
+      setAsistencia({ sesion: sesion.id, marcas: guardadas });
       setGuardado(true);
+    } catch (e) {
+      setErrorGuardar(e.message);
     } finally {
       setGuardando(false);
     }
@@ -81,14 +92,15 @@ export default function Asistencia({ asistencia, setAsistencia }) {
         </div>
         <div className="bloque__agua">
           {nadadores.map((a) => {
-            const estado = asistencia[a.id];
+            const estado = marcas[a.id];
             return (
-              <button key={a.id} className={`nadador ${estado ? `nadador--${estado}` : ""}`} onClick={() => alternar(a.id)}>
+              <button key={a.id} className={`nadador ${estado ? `nadador--${estado}` : ""}`} onClick={() => alternar(a.id)} disabled={guardando}>
                 <span className="nadador__nombre">{a.nombre}</span>
                 <span className="nadador__estado">
                   {estado === "presente" && <Check size={16} strokeWidth={3} />}
                   {estado === "ausente" && <X size={16} strokeWidth={3} />}
                   {estado === "justificada" && "Just."}
+                  {estado === "tarde" && "Tarde"}
                   {!estado && "—"}
                 </span>
               </button>
@@ -96,6 +108,8 @@ export default function Asistencia({ asistencia, setAsistencia }) {
           })}
         </div>
       </div>
+
+      {errorGuardar && <p className="acceso__error" role="alert">No se pudo guardar la lista: {errorGuardar}.</p>}
 
       {guardado ? (
         <p className="guardado">

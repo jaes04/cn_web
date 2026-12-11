@@ -5,6 +5,7 @@ import { usarDatos } from "../api/usarDatos.js";
 import { Cargando, Fallo } from "../componentes/Estado.jsx";
 import Etiqueta from "../componentes/Etiqueta.jsx";
 import Cuerda from "../componentes/Cuerda.jsx";
+import FotoNoticia from "../componentes/FotoNoticia.jsx";
 import Comentarios from "../componentes/Comentarios.jsx";
 
 const tonos = { Aviso: "aviso", Competición: "agua", Club: "neutro" };
@@ -25,7 +26,7 @@ export default function Noticias({ club }) {
   if (error) return <Fallo error={error} />;
 
   const noticias = [...datos].sort((a, b) => b.fecha.localeCompare(a.fecha));
-  const categorias = [...new Set(noticias.map((n) => n.categoria))];
+  const categorias = [...new Set(noticias.map((n) => n.categoria).filter(Boolean))];
   const lista = noticias.filter((n) => filtro === "todas" || n.categoria === filtro);
 
   const sumarComentario = (id) => setSumados((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
@@ -37,7 +38,7 @@ export default function Noticias({ club }) {
           <h1 className="titulo">Noticias</h1>
           <p className="subtitulo">Lo que {club.nombre} publica para nadadores y familias</p>
         </div>
-        <div className="filtros">
+        {categorias.length > 0 && <div className="filtros">
           <div className="desplegable">
             <select value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Filtrar por categoría">
               <option value="todas">Todas las categorías</option>
@@ -47,7 +48,7 @@ export default function Noticias({ club }) {
             </select>
             <ChevronDown size={15} strokeWidth={2.2} />
           </div>
-        </div>
+        </div>}
       </div>
 
       <Cuerda />
@@ -58,8 +59,10 @@ export default function Noticias({ club }) {
           const total = n.totalComentarios + (sumados[n.id] ?? 0);
           return (
             <li key={n.id} className={i === 0 && filtro === "todas" ? "noticia noticia--destacada" : "noticia"}>
+              {n.imagenes?.length > 0 && <FotoNoticia url={n.imagenes[0]} alt={`Imagen de «${n.titulo}»`} />}
+              <div className="noticia__texto">
               <p className="noticia__meta">
-                <Etiqueta tono={tonos[n.categoria] ?? "neutro"}>{n.categoria}</Etiqueta>
+                {n.categoria && <Etiqueta tono={tonos[n.categoria] ?? "neutro"}>{n.categoria}</Etiqueta>}
                 <span>{fechaLarga(n.fecha)}</span>
                 {total > 0 && (
                   <span className="noticia__contador">
@@ -72,6 +75,13 @@ export default function Noticias({ club }) {
 
               {estaAbierta && (
                 <div className="noticia__cuerpo">
+                  {n.imagenes?.length > 1 && (
+                    <div className="noticia__galeria">
+                      {n.imagenes.slice(1).map((url, j) => (
+                        <FotoNoticia key={url} url={url} alt={`Imagen ${j + 2} de «${n.titulo}»`} />
+                      ))}
+                    </div>
+                  )}
                   {n.cuerpo.map((parrafo, j) => (
                     <p key={j}>{parrafo}</p>
                   ))}
@@ -83,6 +93,7 @@ export default function Noticias({ club }) {
               <button className="enlace noticia__leer" onClick={() => setAbierta(estaAbierta ? null : n.id)} aria-expanded={estaAbierta}>
                 {estaAbierta ? "Cerrar" : total > 0 ? "Leer la noticia y los comentarios" : "Leer la noticia"}
               </button>
+              </div>
             </li>
           );
         })}

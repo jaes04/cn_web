@@ -1,7 +1,11 @@
 // Noticias inventadas del club de ejemplo. Nombres ficticios, como en el resto de datos.
+import piscina from "./imagenes/piscina.svg";
+import podio from "./imagenes/podio.svg";
+
 export const noticias = [
   {
     id: 1,
+    imagenes: [piscina],
     titulo: "Cambio de horario del Grupo 5 a partir de octubre",
     fecha: "2026-09-11",
     categoria: "Aviso",
@@ -39,6 +43,7 @@ export const noticias = [
   },
   {
     id: 4,
+    imagenes: [podio, piscina],
     titulo: "Seis podios en el Trofeo de Verano del club",
     fecha: "2026-09-01",
     categoria: "Competición",

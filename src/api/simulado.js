@@ -24,15 +24,11 @@ let siguienteComentario = comentariosIniciales.length + 1;
 // Hace el papel del token: el repositorio sabe quién comenta sin que la pantalla lo diga.
 let usuarioActual = null;
 
-// Sin nombre en el registro, se firma con lo que va antes de la arroba, nunca con el correo entero.
-const firma = (usuario) => usuario.nombre ?? usuario.correo.split("@")[0];
-
 export const repositorioSimulado = {
   obtenerClub: () => espera(club),
   listarGrupos: () => espera(grupos),
   listarHorarios: () => espera({ horarios, dias }),
   listarAtletas: () => espera(atletasVivos),
-  obtenerAtleta: (id) => espera(atletasVivos.find((a) => a.id === Number(id)) ?? null),
 
   listarDocumentos: (atleta) => {
     const ficha = atletasVivos.find((a) => a.id === Number(atleta));
@@ -82,31 +78,40 @@ export const repositorioSimulado = {
       },
       250
     ),
-  obtenerSesionActual: () => espera({ ...sesionActual, proximas: proximasSesiones }),
-  obtenerAsistencia: () => espera(asistencia),
-  guardarAsistencia: (marcas) => {
+  obtenerSesionActual: () =>
+    espera({
+      ...sesionActual,
+      enCurso: true,
+      atletas: atletasVivos.filter((a) => a.grupo === sesionActual.grupo).map(({ id, nombre }) => ({ id, nombre })),
+      marcas: asistencia,
+      proximas: proximasSesiones,
+    }),
+  // Devuelve las marcas tal como han quedado guardadas.
+  guardarAsistencia: (sesion, marcas) => {
     asistencia = { ...marcas };
-    return espera({ guardada: true, total: Object.keys(asistencia).length }, 320);
+    return espera(asistencia, 320);
   },
   listarNoticias: () =>
     espera(noticias.map((n) => ({ ...n, totalComentarios: comentarios.filter((c) => c.noticia === n.id).length }))),
   listarComentarios: (noticia) => espera(comentarios.filter((c) => c.noticia === noticia)),
   comentar: (noticia, texto) => {
     if (!usuarioActual) return Promise.reject(new Error("Hace falta iniciar sesión para comentar"));
-    const comentario = { id: siguienteComentario++, noticia, autor: firma(usuarioActual), texto, fecha: new Date().toISOString() };
+    const comentario = { id: siguienteComentario++, noticia, autor: usuarioActual.nombre, texto, fecha: new Date().toISOString() };
     comentarios = [...comentarios, comentario];
     return espera(comentario, 300);
   },
 
-  // En demo cualquier correo entra; la sesión vive en React y se pierde al recargar.
-  iniciarSesion: ({ correo }) => {
-    usuarioActual = { id: 1, nombre: "Marta Ibáñez", correo, rol: "Técnica", perfil: "tecnico" };
+  // En demo cualquier usuario entra; la sesión vive en React y se pierde al recargar.
+  iniciarSesion: () => {
+    usuarioActual = { id: 1, nombre: "Marta Ibáñez", correo: null, rol: "Técnica", perfil: "tecnico" };
     return espera(usuarioActual, 400);
   },
-  crearCuenta: ({ correo }) => {
-    usuarioActual = { id: 2, nombre: null, correo, rol: "Familia", perfil: "familia" };
+  crearCuenta: ({ usuario, correo }) => {
+    usuarioActual = { id: 2, nombre: usuario, correo, rol: "Familia", perfil: "familia" };
     return espera(usuarioActual, 400);
   },
+  restaurarSesion: () => Promise.resolve(null),
+  alCaducarSesion: () => () => {},
   cerrarSesion: () => {
     usuarioActual = null;
     return espera({ cerrada: true }, 120);

@@ -26,9 +26,11 @@ export default function DocumentosAtleta({ atleta }) {
             <li key={d.id} className="documento">
               <div className="documento__texto">
                 <p className="documento__nombre">{d.nombre}</p>
-                <p className="documento__detalle">{d.fecha ? `Entregado el ${d.fecha}` : "Falta que lo entreguen"}</p>
+                <p className="documento__detalle">{d.soloEstado ? "Según lo anotado por el club" : d.fecha ? `Entregado el ${d.fecha}` : "Falta que lo entreguen"}</p>
               </div>
-              {d.estado === "Entregado" ? (
+              {d.soloEstado ? (
+                <Etiqueta tono={d.enRegla ? "neutro" : "aviso"}>{d.estado}</Etiqueta>
+              ) : d.estado === "Entregado" ? (
                 <button type="button" className="enlace documento__ver" onClick={() => setAbierto(d)}>
                   <Eye size={15} strokeWidth={2.2} /> Ver
                 </button>

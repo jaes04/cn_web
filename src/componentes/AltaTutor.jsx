@@ -24,12 +24,12 @@ export default function AltaTutor({ atletas, grupos, alCerrar, alGuardar }) {
       const tutor = await repo.darAltaTutor({
         nombre: campos.nombre.trim(),
         parentesco: campos.parentesco,
-        atleta: Number(campos.atleta),
+        atleta: menores.find((a) => String(a.id) === campos.atleta).id,
         clave: clave?.clave ?? null,
       });
       alGuardar(tutor, clave);
-    } catch {
-      setError("No se pudo dar de alta al tutor. Inténtalo de nuevo.");
+    } catch (e) {
+      setError(`No se pudo dar de alta al tutor: ${e.message}.`);
       setGuardando(false);
     }
   };

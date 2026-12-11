@@ -1,33 +1,50 @@
 import { useState, useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import Lateral from "./componentes/Lateral.jsx";
-import { Cargando } from "./componentes/Estado.jsx";
+import { Cargando, Fallo } from "./componentes/Estado.jsx";
 import Panel from "./paginas/Panel.jsx";
 import Atletas from "./paginas/Atletas.jsx";
 import Grupos from "./paginas/Grupos.jsx";
 import Asistencia from "./paginas/Asistencia.jsx";
 import Noticias from "./paginas/Noticias.jsx";
 import Acceso from "./paginas/Acceso.jsx";
-import { repo } from "./api/index.js";
+import { repo, modo } from "./api/index.js";
+
+const sinAsistencia = { sesion: null, marcas: {} };
 
 export default function App() {
   // Un dominio, un club: no se elige, se obtiene.
   const [club, setClub] = useState(null);
   // Sin sesión se ve la pantalla de acceso, esté en la ruta que esté.
   const [usuario, setUsuario] = useState(null);
-  // La asistencia vive aquí para que el panel y la lista cuenten lo mismo.
-  const [asistencia, setAsistencia] = useState({});
+  // Hasta saber si había una sesión abierta no se enseña el acceso.
+  const [comprobando, setComprobando] = useState(true);
+  const [fallo, setFallo] = useState(null);
+  // La asistencia sin guardar vive aquí para que el panel y la lista cuenten lo mismo. Lleva el id
+  // de su sesión: las marcas de una nunca se aplican a otra.
+  const [asistencia, setAsistencia] = useState(sinAsistencia);
+
+  const alSalir = () => {
+    setUsuario(null);
+    setAsistencia(sinAsistencia);
+  };
 
   useEffect(() => {
-    repo.obtenerClub().then(setClub).catch(() => setClub(null));
-    repo.obtenerAsistencia().then(setAsistencia).catch(() => setAsistencia({}));
+    const dejarDeAvisar = repo.alCaducarSesion(alSalir);
+    repo.obtenerClub().then(setClub).catch(setFallo);
+    repo.restaurarSesion().then(setUsuario).catch(setFallo).finally(() => setComprobando(false));
+    return dejarDeAvisar;
   }, []);
 
   useEffect(() => {
-    if (club) document.title = `${club.nombre} · Demostración`;
+    if (club) document.title = modo === "demo" ? `${club.nombre} · Demostración` : club.nombre;
   }, [club]);
 
-  if (!club) {
+  if (fallo) {
+    return <main className="principal"><Fallo error={fallo} /></main>;
+  }
+
+  if (!club || comprobando) {
     return <main className="principal"><Cargando que="el club" /></main>;
   }
 
@@ -35,7 +52,7 @@ export default function App() {
     return <Acceso club={club} alEntrar={setUsuario} />;
   }
 
-  const salir = () => repo.cerrarSesion().finally(() => setUsuario(null));
+  const salir = () => repo.cerrarSesion().finally(alSalir);
 
   return (
     <div className="app">

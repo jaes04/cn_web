@@ -45,7 +45,7 @@ export default function Lateral({ club, usuario, alSalir }) {
           <LogOut size={16} strokeWidth={2.2} />
           <span>Cerrar sesión</span>
         </button>
-        <p className="lateral__club">{club.localidad} · Temporada {club.temporada}</p>
+        <p className="lateral__club">{[club.localidad, club.temporada && `Temporada ${club.temporada}`].filter(Boolean).join(" · ")}</p>
         {modo === "demo" && <span className="lateral__modo">Datos de ejemplo</span>}
       </div>
     </nav>

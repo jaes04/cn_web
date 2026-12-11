@@ -20,13 +20,13 @@ export default function Grupos() {
       <div className="cabecera">
         <div>
           <h1 className="titulo">Grupos y horarios</h1>
-          <p className="subtitulo">Horario semanal de cada grupo en la Piscina Municipal Norte</p>
+          <p className="subtitulo">Horario semanal de cada grupo</p>
         </div>
       </div>
 
       <Cuerda />
 
-      <div className="parrilla">
+      <div className="parrilla" style={{ "--dias": dias.length }}>
         <div className="parrilla__cabecera">
           <span />
           {dias.map((d) => (

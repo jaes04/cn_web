@@ -1,79 +1,153 @@
-// Repositorio real contra cn_servicies. Mismas funciones que el simulado,
-// así que cambiar de uno a otro no toca ni una pantalla.
-const base = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api";
-// Cada despliegue lleva el slug de su club. Lo que va sin token (el club, sus noticias, el
-// acceso y el registro) lo manda: sin él el backend no sabe de qué club es la petición.
-const clubSlug = import.meta.env.VITE_CLUB_SLUG;
+// Repositorio real contra cn_servicies. Mismas funciones y misma forma de respuesta que el
+// simulado, así que cambiar de uno a otro no toca ni una pantalla. Contrato: ../api/docs/contratos-api.md.
+import { pedir, pedirTodo, tokens, aTokens, fijarAlCaducar, clubSlug, urlApi, ErrorApi } from "./http.js";
+import {
+  usuarioDesdeApi, grupoDesdeApi, semanaDesdeApi, diasDe, fechaIso, elegirSesion, sesionDesdeApi, proximaDesdeApi,
+  marcasDesdeApi, marcasHaciaApi, atletaDesdeApi, documentosDesdeApi, claveDesdeApi, noticiaDesdeApi, comentarioDesdeApi,
+} from "./adaptadores.js";
 
-// El token se guarda en memoria a propósito: la maqueta no persiste credenciales.
-let token = null;
-export const fijarToken = (valor) => { token = valor; };
+const id = encodeURIComponent;
+const rutaNoticias = `/clubs/${id(clubSlug)}/posts/published`;
 
-async function pedir(ruta, opciones = {}) {
-  const respuesta = await fetch(`${base}${ruta}`, {
-    ...opciones,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...opciones.headers,
-    },
-  });
-  if (!respuesta.ok) {
-    throw new Error(`${respuesta.status} al pedir ${ruta}`);
+// Lo que todavía no encaja con la API se rechaza: mejor un aviso que datos a medias.
+const pendiente = (que) => Promise.reject(new ErrorApi(`${que} todavía no está disponible desde la web`));
+
+// Un 404 aquí es una respuesta válida: no hay.
+const oNada = (promesa) => promesa.catch((e) => { if (e.estado === 404) return null; throw e; });
+
+const temporadaActiva = () => oNada(pedir("/seasons/active"));
+
+// Sin temporada activa no hay grupos que enseñar: pedirlos sin filtro los traería de todos los años.
+const gruposDeTemporada = async () => {
+  const temporada = await temporadaActiva();
+  return temporada ? pedir(`/groups?seasonId=${temporada.id}`) : [];
+};
+
+const porGrupo = async (grupos, consulta) => Promise.all(grupos.map((g) => consulta(g.id)));
+
+const abrirSesion = async (ruta, cuerpo) => {
+  tokens.guardar(aTokens(await pedir(ruta, { method: "POST", cuerpo: { clubSlug, ...cuerpo }, publica: true })));
+  try {
+    return usuarioDesdeApi(await pedir("/users/me"));
+  } catch (e) {
+    tokens.guardar(null);
+    throw e;
   }
-  return respuesta.json();
-}
+};
 
 export const repositorioApi = {
-  obtenerClub: () => pedir(`/clubs/${clubSlug}`),
-  listarGrupos: () => pedir("/grupos"),
-  listarHorarios: () => pedir("/horarios"),
-  listarAtletas: () => pedir("/atletas"),
-  obtenerAtleta: (id) => pedir(`/atletas/${id}`),
-  listarDocumentos: (atleta) => pedir(`/atletas/${atleta}/documentos`),
-  // El archivo no es JSON: se pide aparte y se entrega como URL local, igual que el simulado.
-  abrirDocumento: async (id) => {
-    const respuesta = await fetch(`${base}/documentos/${id}/archivo`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-    if (!respuesta.ok) throw new Error(`${respuesta.status} al pedir el documento ${id}`);
-    const archivo = await respuesta.blob();
-    return { url: URL.createObjectURL(archivo), tipo: archivo.type };
-  },
-  darAltaAtleta: (datos) => pedir("/atletas", { method: "POST", body: JSON.stringify(datos) }),
-  actualizarAtleta: (id, datos) => pedir(`/atletas/${id}`, { method: "PUT", body: JSON.stringify(datos) }),
-  darAltaTutor: (datos) => pedir("/tutores", { method: "POST", body: JSON.stringify(datos) }),
-  generarClave: (tipo, atleta = null) =>
-    pedir("/vinculaciones/claves", { method: "POST", body: JSON.stringify({ tipo, atleta }) }),
-  obtenerSesionActual: () => pedir("/sesiones/actual"),
-  obtenerAsistencia: () => pedir("/asistencias/actual"),
-  guardarAsistencia: (marcas) =>
-    pedir("/asistencias/actual", { method: "PUT", body: JSON.stringify(marcas) }),
-  listarNoticias: () => pedir(`/clubs/${clubSlug}/noticias`),
-  listarComentarios: (noticia) => pedir(`/noticias/${noticia}/comentarios`),
-  // El autor lo pone el backend a partir del token.
-  comentar: (noticia, texto) =>
-    pedir(`/noticias/${noticia}/comentarios`, { method: "POST", body: JSON.stringify({ texto }) }),
+  // La API no tiene ruta del club: es configuración de cada despliegue.
+  obtenerClub: async () => ({
+    nombre: import.meta.env.VITE_CLUB_NOMBRE || clubSlug,
+    localidad: import.meta.env.VITE_CLUB_LOCALIDAD || "",
+    temporada: "",
+  }),
 
-  // El backend responde { token, usuario }; hacia las pantallas solo sale el usuario.
-  iniciarSesion: async (credenciales) => {
-    const { token: nuevo, usuario } = await pedir("/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ ...credenciales, clubSlug }),
-    });
-    fijarToken(nuevo);
-    return usuario;
+  listarGrupos: async () => (await gruposDeTemporada()).map(grupoDesdeApi),
+  listarHorarios: async () => {
+    const grupos = await gruposDeTemporada();
+    const hoy = fechaIso(new Date());
+    const listas = await porGrupo(grupos, (g) => pedir(`/groups/${g}/schedules?date=${hoy}`));
+    const horarios = Object.fromEntries(grupos.map((g, i) => [g.id, semanaDesdeApi(listas[i])]));
+    return { horarios, dias: diasDe(horarios) };
   },
-  crearCuenta: async (datos) => {
-    const { token: nuevo, usuario } = await pedir("/auth/registro", {
-      method: "POST",
-      body: JSON.stringify({ ...datos, clubSlug }),
-    });
-    fijarToken(nuevo);
-    return usuario;
+
+  listarAtletas: async () => {
+    const grupos = await gruposDeTemporada();
+    const [fichas, miembros, tutores, informe] = await Promise.all([
+      pedirTodo("/athletes", { sort: "lastName" }),
+      porGrupo(grupos, (g) => pedir(`/groups/${g}/athletes`)),
+      pedirTodo("/guardians", { sort: "lastName" }),
+      pedir("/reports/documents/pending"),
+    ]);
+    // Quien está en varios grupos sale con el primero: la pantalla solo enseña uno.
+    const grupoDe = new Map();
+    miembros.flat().forEach((m) => grupoDe.has(m.athleteId) || grupoDe.set(m.athleteId, m.groupId));
+    const tutorDe = new Map();
+    tutores.forEach((t) => t.athletes.forEach((a) => {
+      const otros = tutorDe.get(a.athleteId);
+      const nombre = `${t.firstName} ${t.lastName}`;
+      tutorDe.set(a.athleteId, otros ? `${otros}, ${nombre}` : nombre);
+    }));
+    const pendienteDe = new Map(informe.athletes.map((p) => [p.athleteId, p]));
+    return fichas.map((f) =>
+      atletaDesdeApi(f, {
+        grupo: grupoDe.get(f.id) ?? null,
+        tutor: tutorDe.get(f.id),
+        pendiente: pendienteDe.get(f.id) ?? null,
+        hayInforme: informe.seasonId !== null,
+      })
+    );
   },
+
+  listarDocumentos: async (atleta) => {
+    const [certificado, entregas] = await Promise.all([
+      pedir(`/medical-certificates/athlete/${id(atleta)}/status`),
+      pedir(`/document-deliveries/athlete/${id(atleta)}/status`),
+    ]);
+    return documentosDesdeApi(certificado, entregas);
+  },
+  abrirDocumento: () => pendiente("Abrir documentos"),
+
+  darAltaAtleta: () => pendiente("Dar de alta atletas"),
+  actualizarAtleta: () => pendiente("Editar los datos del atleta"),
+  darAltaTutor: () => pendiente("Dar de alta tutores"),
+  // La API solo da claves de una ficha que ya existe.
+  generarClave: async (tipo, atleta = null) => {
+    if (!atleta) return pendiente("Generar la clave antes de guardar la ficha");
+    const cuerpo = { type: tipo === "tutor" ? "TUTOR" : "ATHLETE" };
+    return claveDesdeApi(await pedir(`/athlete-links/${id(atleta)}/key`, { method: "POST", cuerpo }));
+  },
+
+  // La API no tiene "sesión actual": se busca entre las de los próximos siete días.
+  obtenerSesionActual: async () => {
+    const hoy = new Date();
+    const hasta = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 7);
+    const grupos = await gruposDeTemporada();
+    const listas = await porGrupo(grupos, (g) => pedir(`/groups/${g}/sessions?from=${fechaIso(hoy)}&to=${fechaIso(hasta)}`));
+    const { actual, enCurso, proximas } = elegirSesion(listas.flat());
+    const siguientes = proximas.map((s) => proximaDesdeApi(s));
+    if (!actual) return { id: null, proximas: siguientes };
+    const lista = await pedir(`/sessions/${actual.id}/roster`);
+    return { ...sesionDesdeApi(actual, enCurso, lista), proximas: siguientes };
+  },
+  guardarAsistencia: async (sesion, marcas) =>
+    marcasDesdeApi(await pedir(`/sessions/${id(sesion)}/attendance`, { method: "PUT", cuerpo: marcasHaciaApi(marcas) })),
+
+  listarNoticias: async () =>
+    (await pedirTodo(rutaNoticias, { sort: "publishedAt,desc" }, { publica: true })).map((n) => noticiaDesdeApi(n, urlApi)),
+  listarComentarios: async (noticia) => (await pedirTodo(`/posts/${id(noticia)}/comments`)).map(comentarioDesdeApi),
+  // El autor lo pone el backend a partir del token.
+  comentar: async (noticia, texto) =>
+    comentarioDesdeApi(await pedir(`/posts/${id(noticia)}/comments`, { method: "POST", cuerpo: { content: texto } })),
+
+  iniciarSesion: ({ usuario, contrasena }) => abrirSesion("/auth/login", { username: usuario, password: contrasena }),
+  crearCuenta: ({ usuario, correo, contrasena }) =>
+    abrirSesion("/auth/signup", { username: usuario, email: correo, password: contrasena }),
+  // Al arrancar: quién hay dentro, o null.
+  restaurarSesion: async () => {
+    if (!tokens.leer()) return null;
+    try {
+      return usuarioDesdeApi(await pedir("/users/me"));
+    } catch (e) {
+      if (e.estado === 401) return null;
+      throw e;
+    }
+  },
+  // Revoca la sesión en el servidor; si no se puede, al menos se olvida aquí.
   cerrarSesion: async () => {
-    fijarToken(null);
+    await pedir("/auth/logout", { method: "POST" }).catch(() => {});
+    tokens.guardar(null);
     return { cerrada: true };
+  },
+  // Avisa cuando la sesión termina sola o se cierra en otra pestaña. Devuelve cómo dejar de avisar.
+  alCaducarSesion: (avisar) => {
+    const otraPestana = (e) => { if ((e.key === tokens.clave || e.key === null) && !tokens.leer()) avisar(); };
+    fijarAlCaducar(avisar);
+    window.addEventListener("storage", otraPestana);
+    return () => {
+      fijarAlCaducar(() => {});
+      window.removeEventListener("storage", otraPestana);
+    };
   },
 };

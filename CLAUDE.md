@@ -1,15 +1,15 @@
-# cn-demo
+# Web de cn_servicies
 
-Maqueta navegable de **cn_servicies**, el sistema de gestión de clubes de natación.
-Se despliega públicamente para enseñarla en reuniones con clubes, y sirve además como
-banco de pruebas de la interfaz contra la API real.
+La web de **cn_servicies**, el sistema de gestión de clubes de natación (antes, la maqueta
+`cn-demo`). Jorge decidió el 11/12/2026 que esta es la web definitiva. Sigue teniendo un modo
+demo, que se enseña en reuniones con clubes.
 
 Este repositorio **no** contiene backend y no debe contenerlo nunca.
 
 ## Qué es y qué no es
 
 - Sí: pantallas reales, navegables, con datos de ejemplo creíbles.
-- Sí: banco de pruebas para apuntar la interfaz a `cn_servicies` en local.
+- Sí: la interfaz de `cn_servicies` contra la API real.
 - No: no se copian aquí entidades, DTOs ni lógica de negocio del backend.
 - No: no se guardan datos reales de ningún club, socio o menor. Todos los nombres son inventados.
 
@@ -27,7 +27,13 @@ Los controla `VITE_MODO` en `.env`:
 
 - `demo` (por defecto): `src/api/simulado.js` devuelve los datos de `src/datos/` con una
   latencia falsa. Sin backend, sin red. Es el modo con el que se despliega.
-- `api`: `src/api/cliente.js` llama a `VITE_API_URL`. Para probar contra el Spring Boot local.
+- `api`: `src/api/cliente.js` llama a `VITE_API_URL`, que incluye `/api/v1`. En local, `npm run api`
+  (usa `.env.api`).
+
+El contrato de la API es `../api/docs/contratos-api.md`: no se inventan rutas. `http.js` lleva el
+token, la renovación y los errores; `sesion.js`, los tokens; `adaptadores.js` traduce las respuestas
+a las formas de las pantallas. Se prueban con `npm test`. Lo que aún no encaja con la API (altas y
+edición de atletas, alta de tutores) se rechaza con un aviso, nunca se manda a medias.
 
 `src/api/index.js` elige uno y exporta `repo`. **Las pantallas importan `repo` y nunca hacen
 `fetch` directo.** Si añades una consulta, va en los dos repositorios con el mismo nombre y la
@@ -40,7 +46,7 @@ entorno y a las variables de Cloudflare Pages.
 
 ```
 src/
-  api/          repo (simulado | real) + hook usarDatos
+  api/          repo (simulado | real), cliente HTTP, sesión, adaptadores + hook usarDatos
   datos/        datos de ejemplo, solo los usa el repositorio simulado
   dominio.js    reglas pequeñas: categoría por año, menor de edad, ciclo de asistencia
   componentes/  piezas compartidas (Lateral, Cuerda, Etiqueta, Estado, Desplegable, Dialogo, Notificacion,
@@ -51,8 +57,9 @@ src/
 
 Cada club tiene su propio dominio, así que la interfaz es de **un solo club** y no hay
 selector de club. En modo demo el club es `CN Jaes` (`src/datos/club.js`); en modo api cada
-despliegue lleva el slug de su club en `VITE_CLUB_SLUG`, y lo que va sin token lo manda:
-`obtenerClub` y `listarNoticias` en la ruta, `iniciarSesion` y `crearCuenta` en el cuerpo.
+despliegue lleva `VITE_CLUB_SLUG`, `VITE_CLUB_NOMBRE` y `VITE_CLUB_LOCALIDAD` (la API no tiene ruta
+del club). Lo que va sin token manda el slug: `listarNoticias` en la ruta, `iniciarSesion` y
+`crearCuenta` en el cuerpo.
 
 ## Convenciones
 
@@ -63,8 +70,9 @@ despliegue lleva el slug de su club en `VITE_CLUB_SLUG`, y lo que va sin token l
   `Horario`, `Sesion`, `Asistencia`, `Club`.
 - Nada de librerías de componentes ni de CSS. Los estilos van en `base.css` con las variables
   de `tokens.css`; no inventes colores nuevos fuera de esa paleta.
-- Sin `localStorage` ni `sessionStorage`: el estado vive en React y se pierde al recargar, a
-  propósito, para que cada demo empiece limpia.
+- En modo demo, sin `localStorage` ni `sessionStorage`: el estado vive en React y se pierde al
+  recargar, a propósito, para que cada demo empiece limpia. En modo api, `localStorage` guarda
+  **solo los tokens** (`src/api/sesion.js`): la API obliga a compartirlos entre pestañas.
 - Los iconos salen de `lucide-react`.
 
 ## Diseño
@@ -82,5 +90,3 @@ La identidad es de piscina, no de panel corporativo: azulejo y agua, con el corc
 - No añadas pantallas nuevas sin que Jorge las haya pedido; el guion de la demo es corto a propósito.
 - No metas datos personales reales en `src/datos/`, ni siquiera para probar.
 - No toques la paleta ni el armazón de navegación sin consultarlo.
-- No conviertas esto en el frontend definitivo de cn_servicies: cuando llegue ese momento se
-  migran componentes al repositorio real, no al revés.

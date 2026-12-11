@@ -55,8 +55,8 @@ export default function FormularioAtleta({ atleta = null, grupos, alCerrar, alGu
         ? await repo.actualizarAtleta(atleta.id, { ...datos, licencia: campos.licencia })
         : await repo.darAltaAtleta({ ...datos, clave: clave?.clave ?? null });
       alGuardar(resultado, clave);
-    } catch {
-      setError(editando ? "No se pudieron guardar los cambios. Inténtalo de nuevo." : "No se pudo dar de alta al atleta. Inténtalo de nuevo.");
+    } catch (e) {
+      setError(`${editando ? "No se pudieron guardar los cambios" : "No se pudo dar de alta al atleta"}: ${e.message}.`);
       setGuardando(false);
     }
   };

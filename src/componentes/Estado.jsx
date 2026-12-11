@@ -6,8 +6,7 @@ export function Cargando({ que = "los datos" }) {
 export function Fallo({ error }) {
   return (
     <p className="fallo">
-      No se pudieron cargar los datos: {error.message}. Comprueba que la API responde en la dirección
-      de <code>VITE_API_URL</code>, o vuelve al modo demo.
+      No se pudieron cargar los datos: {error.message}.
     </p>
   );
 }

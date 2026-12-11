@@ -1,7 +1,6 @@
-# cn-demo
+# Web de cn_servicies
 
-Demostración navegable del sistema de gestión de clubes de natación.
-Datos de ejemplo, sin backend.
+Web de gestión de clubes de natación. Funciona con datos de ejemplo (demo) o contra la API real.
 
 ## Local
 
@@ -26,5 +25,8 @@ antes de repartir la dirección.
 ## Probar contra la API real
 
 ```bash
-VITE_MODO=api VITE_API_URL=http://localhost:8080/api npm run dev
+npm run api     # usa .env.api: API en localhost:8080, club cn-demo
+npm test        # pruebas de la sesión y de la traducción de datos
 ```
+
+La API tiene que autorizar la web en su `CORS_ALLOWED_ORIGINS` (en local, `http://localhost:5174`).
