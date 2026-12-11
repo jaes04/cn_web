@@ -1,0 +1,86 @@
+# cn-demo
+
+Maqueta navegable de **cn_servicies**, el sistema de gestión de clubes de natación.
+Se despliega públicamente para enseñarla en reuniones con clubes, y sirve además como
+banco de pruebas de la interfaz contra la API real.
+
+Este repositorio **no** contiene backend y no debe contenerlo nunca.
+
+## Qué es y qué no es
+
+- Sí: pantallas reales, navegables, con datos de ejemplo creíbles.
+- Sí: banco de pruebas para apuntar la interfaz a `cn_servicies` en local.
+- No: no se copian aquí entidades, DTOs ni lógica de negocio del backend.
+- No: no se guardan datos reales de ningún club, socio o menor. Todos los nombres son inventados.
+
+## Arranque
+
+```bash
+npm install
+cp .env.example .env
+npm run dev          # http://localhost:5174
+```
+
+## Dos modos
+
+Los controla `VITE_MODO` en `.env`:
+
+- `demo` (por defecto): `src/api/simulado.js` devuelve los datos de `src/datos/` con una
+  latencia falsa. Sin backend, sin red. Es el modo con el que se despliega.
+- `api`: `src/api/cliente.js` llama a `VITE_API_URL`. Para probar contra el Spring Boot local.
+
+`src/api/index.js` elige uno y exporta `repo`. **Las pantallas importan `repo` y nunca hacen
+`fetch` directo.** Si añades una consulta, va en los dos repositorios con el mismo nombre y la
+misma forma de respuesta, o el modo demo se rompe y no te enteras hasta la reunión.
+
+Recuerda: las variables nuevas de `.env.example` hay que copiarlas a mano al `.env` de cada
+entorno y a las variables de Cloudflare Pages.
+
+## Estructura
+
+```
+src/
+  api/          repo (simulado | real) + hook usarDatos
+  datos/        datos de ejemplo, solo los usa el repositorio simulado
+  dominio.js    reglas pequeñas: categoría por año, menor de edad, ciclo de asistencia
+  componentes/  piezas compartidas (Lateral, Cuerda, Etiqueta, Estado, Desplegable, Dialogo, Notificacion,
+                Comentarios, FormularioAtleta, AltaTutor, ClaveVinculacion, DocumentosAtleta)
+  paginas/      Acceso, Panel, Atletas, Grupos, Asistencia, Noticias
+  estilos/      tokens.css (variables) + base.css (todo lo demás)
+```
+
+Cada club tiene su propio dominio, así que la interfaz es de **un solo club** y no hay
+selector de club. En modo demo el club es `CN Jaes` (`src/datos/club.js`); en modo api cada
+despliegue lleva el slug de su club en `VITE_CLUB_SLUG`, y lo que va sin token lo manda:
+`obtenerClub` y `listarNoticias` en la ruta, `iniciarSesion` y `crearCuenta` en el cuerpo.
+
+## Convenciones
+
+- `.jsx` para componentes, `.js` para lógica. Componentes en PascalCase, resto en camelCase.
+- **Todo el código en español**: nombres de variables, funciones, clases CSS y comentarios.
+  Se mantienen en inglés solo los términos técnicos del framework (`useState`, `props`, `fetch`).
+- Términos del dominio en español y siempre iguales a los del backend: `Atleta`, `Grupo`,
+  `Horario`, `Sesion`, `Asistencia`, `Club`.
+- Nada de librerías de componentes ni de CSS. Los estilos van en `base.css` con las variables
+  de `tokens.css`; no inventes colores nuevos fuera de esa paleta.
+- Sin `localStorage` ni `sessionStorage`: el estado vive en React y se pierde al recargar, a
+  propósito, para que cada demo empiece limpia.
+- Los iconos salen de `lucide-react`.
+
+## Diseño
+
+La identidad es de piscina, no de panel corporativo: azulejo y agua, con el corcho de calle
+(`--corcho`) reservado para avisos. Dos gestos propios que no se tocan sin hablarlo:
+
+1. El panel abre con **la sesión que está ocurriendo ahora** y el botón de pasar lista, no con
+   una rejilla de métricas.
+2. La asistencia se organiza **por grupo, con su horario**, no como una tabla. Los grupos se
+   llaman `Grupo 1`, `Grupo 2`… y no se muestran calles de la piscina.
+
+## Límites para trabajar aquí
+
+- No añadas pantallas nuevas sin que Jorge las haya pedido; el guion de la demo es corto a propósito.
+- No metas datos personales reales en `src/datos/`, ni siquiera para probar.
+- No toques la paleta ni el armazón de navegación sin consultarlo.
+- No conviertas esto en el frontend definitivo de cn_servicies: cuando llegue ese momento se
+  migran componentes al repositorio real, no al revés.
