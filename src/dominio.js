@@ -1,8 +1,9 @@
 // Reglas pequeñas del dominio, en un solo sitio para que no se dupliquen en las pantallas.
-const ANIO_TEMPORADA = 2026;
+// La temporada empieza en septiembre: en marzo de 2027 todavía es la 2026/27.
+export const anioTemporada = (hoy = new Date()) => (hoy.getMonth() >= 8 ? hoy.getFullYear() : hoy.getFullYear() - 1);
 
 export const categoria = (anio) => {
-  const edad = ANIO_TEMPORADA - anio;
+  const edad = anioTemporada() - anio;
   if (edad >= 25) return "Máster";
   if (edad >= 17) return "Absoluta";
   if (edad >= 15) return "Júnior";
@@ -29,8 +30,12 @@ export const esMenor = (nacimiento) => edad(nacimiento) < 18;
 // Por debajo de los 14 años consiente el tutor (LOPDGDD, art. 7): sin él no hay alta.
 export const necesitaConsentimiento = (nacimiento) => edad(nacimiento) < 14;
 
-// Avisa cuando el certificado caduca dentro de los próximos tres meses.
-export const certificadoPronto = (cert) => ["10/2026", "11/2026", "12/2026"].includes(cert);
+// Avisa cuando el certificado ("MM/AAAA") ya ha caducado o caduca en los próximos tres meses.
+export const certificadoPronto = (cert, hoy = new Date()) => {
+  const [, mes, anio] = /^(\d{2})\/(\d{4})$/.exec(cert) ?? [];
+  if (!mes) return false;
+  return anio * 12 + Number(mes) - (hoy.getFullYear() * 12 + hoy.getMonth() + 1) <= 3;
+};
 
 // Las altas de atletas y tutores solo las hace el cuerpo técnico.
 export const esCuerpoTecnico = (usuario) => usuario?.perfil === "tecnico";

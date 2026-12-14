@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from "react";
+import { useLocation } from "react-router-dom";
 import { Search, ChevronLeft, ShieldCheck, UserPlus, Pencil } from "lucide-react";
 import { repo } from "../api/index.js";
 import { usarDatos } from "../api/usarDatos.js";
@@ -18,7 +19,8 @@ const filtrosIniciales = { grupo: "todos", categoria: "todas", anio: "todos", ge
 export default function Atletas({ usuario }) {
   const [busqueda, setBusqueda] = useState("");
   const [filtros, setFiltros] = useState(filtrosIniciales);
-  const [seleccion, setSeleccion] = useState(null);
+  // Al llegar desde un aviso del panel se abre la ficha de ese atleta.
+  const [seleccion, setSeleccion] = useState(useLocation().state?.atleta ?? null);
   // "atleta" | "tutor" | "editar" | null
   const [ventana, setVentana] = useState(null);
   // Última clave generada desde cada ficha, por atleta y tipo.

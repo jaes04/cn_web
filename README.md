@@ -22,6 +22,9 @@ Cada club tiene su carpeta en `clubes/`, con sus colores y sus imágenes: [cómo
 4. Variables de entorno del proyecto: `VITE_MODO=demo` y `VITE_CLUB`. No pongas `VITE_API_URL` en producción.
 5. Despliega. `public/_redirects` ya resuelve las rutas internas del SPA.
 
+Al compilar se genera `dist/_headers`, con las cabeceras de seguridad (`cabeceras.js`). Si la web tiene
+que cargar algo de otra dirección, hay que permitirlo ahí.
+
 `robots.txt` y la etiqueta `noindex` evitan que la demo aparezca en buscadores.
 Si vas a enseñarla a clubes distintos, conviene protegerla con Cloudflare Access
 antes de repartir la dirección.

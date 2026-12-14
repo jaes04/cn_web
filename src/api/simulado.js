@@ -3,7 +3,7 @@
 import { club } from "../datos/club.js";
 import { grupos, horarios, dias } from "../datos/grupos.js";
 import { atletas } from "../datos/atletas.js";
-import { sesionActual, proximasSesiones, asistenciaInicial } from "../datos/sesiones.js";
+import { sesionDe, proximasDe, asistenciaInicial } from "../datos/sesiones.js";
 import { noticias, comentariosIniciales } from "../datos/noticias.js";
 import { documentosDe } from "../datos/documentos.js";
 
@@ -71,14 +71,16 @@ export const repositorioSimulado = {
       },
       250
     ),
-  obtenerSesionActual: () =>
-    espera({
-      ...sesionActual,
+  obtenerSesionActual: () => {
+    const sesion = sesionDe();
+    return espera({
+      ...sesion,
       enCurso: true,
-      atletas: atletasVivos.filter((a) => a.grupo === sesionActual.grupo).map(({ id, nombre }) => ({ id, nombre })),
+      atletas: atletasVivos.filter((a) => a.grupo === sesion.grupo).map(({ id, nombre }) => ({ id, nombre })),
       marcas: asistencia,
-      proximas: proximasSesiones,
-    }),
+      proximas: proximasDe(),
+    });
+  },
   // Devuelve las marcas tal como han quedado guardadas.
   guardarAsistencia: (sesion, marcas) => {
     asistencia = { ...marcas };

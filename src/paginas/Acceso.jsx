@@ -136,7 +136,7 @@ export default function Acceso({ club, alEntrar }) {
                 <label className="casilla">
                   <input name="privacidad" type="checkbox" checked={campos.privacidad} onChange={cambiar} />
                   <span>
-                    Acepto la política de privacidad de {club.nombre}. Si la cuenta es para un menor, la crea su tutor legal.
+                    Acepto la política de privacidad de {club.nombre}. Si la cuenta es para un menor de 14 años, la crea su tutor legal.
                   </span>
                 </label>
               </>

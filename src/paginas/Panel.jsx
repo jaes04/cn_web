@@ -24,10 +24,11 @@ export default function Panel({ asistencia }) {
   const marcados = convocados.filter((a) => marcas[a.id]).length;
   const ausentes = convocados.filter((a) => marcas[a.id] === "ausente").length;
 
+  const aviso = (a, texto) => ({ atleta: a.id, nombre: a.nombre, texto });
   const avisos = [
-    ...atletas.filter((a) => certificadoPronto(a.certificado)).map((a) => `Certificado médico de ${a.nombre} caduca en ${a.certificado}`),
-    ...atletas.filter((a) => a.avisoCertificado).map((a) => a.avisoCertificado),
-    ...atletas.filter((a) => a.licencia === "Pendiente").map((a) => `Licencia federativa de ${a.nombre} sin tramitar`),
+    ...atletas.filter((a) => certificadoPronto(a.certificado)).map((a) => aviso(a, `Certificado médico de ${a.nombre} válido hasta ${a.certificado}`)),
+    ...atletas.filter((a) => a.avisoCertificado).map((a) => aviso(a, a.avisoCertificado)),
+    ...atletas.filter((a) => a.licencia === "Pendiente").map((a) => aviso(a, `Licencia federativa de ${a.nombre} sin tramitar`)),
   ];
 
   return (
@@ -70,14 +71,17 @@ export default function Panel({ asistencia }) {
         <section>
           <h2 className="seccion">Requiere una gestión</h2>
           <ul className="avisos">
-            {avisos.map((texto, i) => (
-              <li key={i} className="aviso">
+            {avisos.map((a) => (
+              <li key={a.texto} className="aviso">
                 <AlertTriangle size={16} strokeWidth={2.2} className="aviso__icono" />
-                <span>{texto}</span>
-                <button className="enlace">Resolver</button>
+                <span>{a.texto}</span>
+                <button className="enlace" aria-label={`Ver la ficha de ${a.nombre}`} onClick={() => navegar("/atletas", { state: { atleta: a.atleta } })}>
+                  Ver ficha
+                </button>
               </li>
             ))}
           </ul>
+          {avisos.length === 0 && <p className="pista">Todo al día.</p>}
           <p className="nota">
             <ShieldCheck size={14} strokeWidth={2.2} /> Del certificado médico solo se guarda la fecha de validez, nunca
             el contenido clínico.
