@@ -1,24 +1,25 @@
 :root {
+  /* Paleta verde de la web subida (web-club-demo): #72B286, #E8F6E5, #003D20. */
   /* Panel: el menú lateral, la sesión de hoy y el fondo del acceso. Puede ser claro u oscuro. */
-  --panel: #0E2430;
+  --panel: #003D20;
   --sobre-panel: #FFFFFF;      /* texto encima del panel */
 
   /* Principal: botones y apartado elegido del menú. Que se distinga de --panel. */
-  --principal: #0E7C9B;
+  --principal: #1B5E35;
   --sobre-principal: #FFFFFF;  /* texto encima de los botones */
 
   /* Enlace: textos pulsables sobre blanco. Suele ser el principal; si es claro, uno más oscuro. */
-  --enlace: #0E7C9B;
+  --enlace: #1B5E35;
 
   /* Acento: detalles encima del panel. */
-  --acento: #E8A33D;
-  --sobre-acento: #3A2703;
+  --acento: #72B286;
+  --sobre-acento: #003D20;
 
   /* Fondo de la página, líneas y textos. */
-  --fondo: #F4F6F5;
-  --linea: #DDE3E4;
-  --texto: #16303C;
-  --apagado: #6B8592;
+  --fondo: #E8F6E5;
+  --linea: #C5DEC3;
+  --texto: #000000;
+  --apagado: #4A6555;
 
   /* Letra y redondeo de los bordes. */
   --tipo: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
