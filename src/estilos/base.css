@@ -281,6 +281,79 @@ a { color: inherit; text-decoration: none; }
 .notificacion__cerrar { background: none; border: none; color: var(--sobre-panel-suave); padding: 2px; display: flex; }
 .notificacion__cerrar:hover { color: var(--sobre-panel); }
 
+
+/* --- Selector de temporada del lateral --- */
+.temporada { display: flex; flex-direction: column; gap: 3px; margin-top: 10px; font-size: 11.5px; }
+.temporada select { appearance: auto; background: var(--sobre-panel-velo); color: var(--sobre-panel); border: 1px solid var(--sobre-panel-velo); border-radius: var(--radio-pequeno); padding: 6px 8px; font: inherit; font-size: 13px; }
+.temporada option { color: var(--texto); background: var(--tarjeta); }
+
+/* --- Acciones que borran o cancelan --- */
+.boton--peligro:hover { border-color: var(--error); color: var(--error); }
+.boton--rojo { background: var(--error); color: #fff; }
+.enlace--peligro { color: var(--error); }
+.boton--icono { padding: 8px; }
+.confirmar { background: var(--aviso-suave); color: var(--aviso-texto); border-radius: var(--radio); padding: 12px 14px; font-size: 13px; }
+.confirmar p { margin: 0 0 10px; }
+.aviso-texto { background: var(--aviso-suave); color: var(--aviso-texto); border-radius: var(--radio-pequeno); padding: 9px 12px; font-size: 12.5px; margin: 8px 0; }
+.bloque-dialogo { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--linea); }
+
+/* --- Gestión de grupos --- */
+.parrilla__nombre { display: flex; align-items: center; gap: 6px; }
+.parrilla__editar { background: none; border: none; color: var(--apagado); padding: 3px; border-radius: var(--radio-pequeno); display: flex; }
+.parrilla__editar:hover { color: var(--enlace); background: var(--principal-suave); }
+.parrilla__grupo .etiqueta { align-self: flex-start; margin-top: 4px; }
+.horarios { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--linea); }
+.horario-nuevo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; align-items: end; margin: 12px 0 8px; }
+.horario-nuevo .boton { grid-column: 1 / -1; justify-self: start; }
+.horario-nuevo .campo input, .horario-nuevo .campo select { padding: 8px 8px; font-size: 14px; }
+.horario-nuevo .boton { padding: 9px 12px; }
+
+/* --- Calendario --- */
+.mes-nav { display: flex; align-items: center; gap: 8px; }
+.mes-nav__nombre { min-width: 150px; text-align: center; font-weight: 600; }
+.mes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: var(--linea); border: 1px solid var(--linea); border-radius: var(--radio); overflow: hidden; }
+.mes__cabecera { background: var(--tarjeta-suave); padding: 8px; text-align: center; font-size: 12.5px; color: var(--apagado); font-weight: 580; }
+.dia { background: var(--tarjeta); min-height: 104px; padding: 6px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dia--fuera { background: var(--tarjeta-suave); }
+.dia--fuera .dia__numero { color: var(--apagado); }
+.dia--cierre { background: var(--aviso-suave); }
+.dia__numero { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dia--hoy .dia__numero { color: var(--sobre-principal); background: var(--principal); border-radius: 20px; padding: 0 7px; align-self: flex-start; }
+.dia__semana { display: none; }
+.dia__cierre { font-size: 11px; color: var(--aviso-texto); font-weight: 580; }
+.sesion { display: block; width: 100%; text-align: left; border: none; border-radius: 6px; padding: 3px 6px; font-size: 11.5px; background: var(--principal-suave); color: var(--texto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sesion:hover { outline: 1px solid var(--enlace); }
+.sesion__hora { font-weight: 640; font-variant-numeric: tabular-nums; }
+.sesion--celebrada { background: var(--fondo); color: var(--apagado); }
+.sesion--cancelada { background: none; color: var(--apagado); text-decoration: line-through; }
+.cierres { margin-top: 28px; max-width: 640px; }
+.cierres .aviso .enlace { display: flex; }
+
+/* --- Informes --- */
+.pendientes { background: var(--aviso-suave); color: var(--aviso-texto); border-radius: var(--radio); padding: 12px 16px; margin-top: 18px; font-size: 13.5px; max-width: 640px; }
+.pendientes__titulo { display: flex; align-items: center; gap: 7px; margin: 0 0 6px; font-weight: 620; }
+.pendientes ul { margin: 0; padding-left: 22px; }
+.pendientes .apagado { margin: 4px 0 0 22px; }
+.rango { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--apagado); }
+.rango input { border: 1px solid var(--linea); border-radius: var(--radio-pequeno); padding: 8px 10px; font: inherit; font-size: 14px; color: var(--texto); background: var(--tarjeta); }
+.resumen { display: flex; gap: 34px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 24px; }
+.resumen > div { display: flex; flex-direction: column; }
+.resumen .cifra__pie { color: var(--apagado); }
+.resumen__boton { margin-left: auto; }
+.bloque-informe { margin-bottom: 24px; max-width: 760px; }
+.tabla-ancha { overflow-x: auto; }
+.tabla--informe tbody tr { cursor: default; }
+.tabla--informe th:not(:first-child), .tabla--informe td:not(:first-child) { text-align: right; }
+
+/* --- Zona de familias --- */
+.canjear { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; max-width: 640px; margin-bottom: 26px; }
+.canjear .campo { flex: 1; min-width: 240px; }
+.canjear .acceso__error { width: 100%; }
+.familia { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+.familia__ficha .clave { margin-top: 4px; }
+.familia__refrescar { display: block; margin: 12px 0 0; }
+.codigo-app { font-size: 24px !important; letter-spacing: .18em !important; }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
@@ -312,4 +385,13 @@ a { color: inherit; text-decoration: none; }
   .comentarios__formulario .boton { justify-content: center; }
   .bloque { flex-direction: column; gap: 8px; }
   .bloque__grupo { width: auto; flex-direction: row; justify-content: space-between; padding: 10px 14px; }
+ .temporada { display: none; }
+ /* El mes pasa a ser una lista de días: solo los del mes que tienen algo. */
+ .mes { grid-template-columns: 1fr; }
+ .mes__cabecera, .dia--fuera { display: none; }
+ .dia { min-height: 0; }
+ .dia:not(:has(.sesion, .dia__cierre)) { display: none; }
+ .dia__semana { display: inline; }
+ .resumen { gap: 22px; }
+ .resumen__boton { margin-left: 0; }
 }

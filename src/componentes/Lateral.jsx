@@ -10,10 +10,14 @@ const vistas = [
   { ruta: "/atletas", nombre: "Atletas", icono: "atletas", soloTecnico: true },
   { ruta: "/grupos", nombre: "Grupos y horarios", icono: "grupos", soloTecnico: true },
   { ruta: "/asistencia", nombre: "Asistencia", icono: "asistencia", soloTecnico: true },
+  { ruta: "/calendario", nombre: "Calendario", icono: "calendario", soloTecnico: true },
+  { ruta: "/informes", nombre: "Informes", icono: "informes", soloTecnico: true },
   { ruta: "/noticias", nombre: "Noticias", icono: "noticias" },
+  { ruta: "/familia", nombre: "Mi familia", icono: "familia", soloFamilia: true },
 ];
 
-export default function Lateral({ club, usuario, alSalir }) {
+export default function Lateral({ club, usuario, alSalir, temporadas, temporada, alElegirTemporada }) {
+  const tecnico = esCuerpoTecnico(usuario);
   return (
     <nav className="lateral">
       <div className="marca">
@@ -22,7 +26,7 @@ export default function Lateral({ club, usuario, alSalir }) {
       </div>
 
       <ul className="menu">
-        {vistas.filter((v) => !v.soloTecnico || esCuerpoTecnico(usuario)).map((v) => (
+        {vistas.filter((v) => (v.soloTecnico ? tecnico : v.soloFamilia ? !tecnico : true)).map((v) => (
           <li key={v.ruta}>
             <NavLink
               to={v.ruta}
@@ -45,7 +49,21 @@ export default function Lateral({ club, usuario, alSalir }) {
           <LogOut size={16} strokeWidth={2.2} />
           <span>Cerrar sesión</span>
         </button>
-        <p className="lateral__club">{[club.localidad, club.temporada && `Temporada ${club.temporada}`].filter(Boolean).join(" · ")}</p>
+        {tecnico && temporadas?.length > 0 ? (
+          <>
+            <p className="lateral__club">{club.localidad}</p>
+            <label className="temporada">
+              <span>Temporada</span>
+              <select value={temporada ?? ""} onChange={(e) => alElegirTemporada(e.target.value)}>
+                {temporadas.map((t) => (
+                  <option key={t.id} value={t.id}>{t.activa ? `${t.nombre} · activa` : t.nombre}</option>
+                ))}
+              </select>
+            </label>
+          </>
+        ) : (
+          <p className="lateral__club">{[club.localidad, club.temporada && `Temporada ${club.temporada}`].filter(Boolean).join(" · ")}</p>
+        )}
         {modo === "demo" && <span className="lateral__modo">Datos de ejemplo</span>}
       </div>
     </nav>

@@ -5,6 +5,8 @@ import { club } from "../club.js";
 import {
   usuarioDesdeApi, grupoDesdeApi, semanaDesdeApi, diasDe, fechaIso, elegirSesion, sesionDesdeApi, proximaDesdeApi,
   marcasDesdeApi, marcasHaciaApi, atletaDesdeApi, documentosDesdeApi, claveDesdeApi, atletaHaciaApi, tutorHaciaApi, noticiaDesdeApi, comentarioDesdeApi,
+  temporadaDesdeApi, temporadaHaciaApi, grupoHaciaApi, horarioDesdeApi, horarioHaciaApi, sesionCalendarioDesdeApi,
+  cierreDesdeApi, cierreHaciaApi, informeDesdeApi, pendientesDesdeApi, movilDesdeApi, vinculoDesdeApi, activacionDesdeApi,
 } from "./adaptadores.js";
 
 const id = encodeURIComponent;
@@ -15,11 +17,13 @@ const oNada = (promesa) => promesa.catch((e) => { if (e.estado === 404) return n
 
 const temporadaActiva = () => oNada(pedir("/seasons/active"));
 
-// Sin temporada activa no hay grupos que enseñar: pedirlos sin filtro los traería de todos los años.
-const gruposDeTemporada = async () => {
-  const temporada = await temporadaActiva();
-  return temporada ? pedir(`/groups?seasonId=${temporada.id}`) : [];
-};
+// La que se ha elegido en el menú; hasta entonces, la activa.
+let temporadaElegida = null;
+const temporadaDeTrabajo = async () => temporadaElegida ?? (await temporadaActiva())?.id ?? null;
+
+// Sin temporada no hay grupos que enseñar: pedirlos sin filtro los traería de todos los años.
+const gruposDe = (temporada) => (temporada ? pedir(`/groups?seasonId=${id(temporada)}`) : Promise.resolve([]));
+const gruposDeTemporada = async () => gruposDe(await temporadaDeTrabajo());
 
 const porGrupo = async (grupos, consulta) => Promise.all(grupos.map((g) => consulta(g.id)));
 
@@ -121,7 +125,8 @@ export const repositorioApi = {
   obtenerSesionActual: async () => {
     const hoy = new Date();
     const hasta = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 7);
-    const grupos = await gruposDeTemporada();
+    // Hoy se entrena en la temporada activa, se esté mirando la que se esté mirando.
+    const grupos = await gruposDe((await temporadaActiva())?.id);
     const listas = await porGrupo(grupos, (g) => pedir(`/groups/${g}/sessions?from=${fechaIso(hoy)}&to=${fechaIso(hasta)}`));
     const { actual, enCurso, proximas } = elegirSesion(listas.flat());
     const siguientes = proximas.map((s) => proximaDesdeApi(s));
@@ -131,6 +136,95 @@ export const repositorioApi = {
   },
   guardarAsistencia: async (sesion, marcas) =>
     marcasDesdeApi(await pedir(`/sessions/${id(sesion)}/attendance`, { method: "PUT", cuerpo: marcasHaciaApi(marcas) })),
+
+  // --- Temporadas ---
+  listarTemporadas: async () =>
+    (await pedir("/seasons")).map(temporadaDesdeApi).sort((a, b) => b.inicio.localeCompare(a.inicio)),
+  elegirTemporada: (temporada) => { temporadaElegida = temporada; },
+  crearTemporada: async (datos) => temporadaDesdeApi(await pedir("/seasons", { method: "POST", cuerpo: temporadaHaciaApi(datos) })),
+  activarTemporada: async (temporada) => temporadaDesdeApi(await pedir(`/seasons/${id(temporada)}/activation`, { method: "POST" })),
+  // Copia los grupos, sus técnicos y sus plazas; no los atletas.
+  copiarGrupos: async (desde, hacia) =>
+    (await pedir("/groups/duplication", { method: "POST", cuerpo: { fromSeasonId: desde, toSeasonId: hacia } })).length,
+
+  // --- Gestión de grupos y horarios (administración) ---
+  listarTecnicos: async () => {
+    const [tecnicos, admins] = await Promise.all([
+      pedirTodo("/users", { role: "ROLE_TECHNICAL_STAFF", blocked: false, sort: "username" }),
+      pedirTodo("/users", { role: "ROLE_ADMIN", blocked: false, sort: "username" }),
+    ]);
+    const todos = new Map([...tecnicos, ...admins].map((u) => [u.id, { id: u.id, nombre: u.username }]));
+    return [...todos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  },
+  guardarGrupo: async (grupo, datos) => {
+    const cuerpo = grupoHaciaApi(datos, grupo?.temporada ?? (await temporadaDeTrabajo()));
+    const respuesta = grupo
+      ? await pedir(`/groups/${id(grupo.id)}`, { method: "PUT", cuerpo })
+      : await pedir("/groups", { method: "POST", cuerpo });
+    return grupoDesdeApi(respuesta);
+  },
+  borrarGrupo: (grupo) => pedir(`/groups/${id(grupo)}`, { method: "DELETE" }),
+  listarHorariosDe: async (grupo) =>
+    (await pedir(`/groups/${id(grupo)}/schedules`)).map(horarioDesdeApi),
+  crearHorario: async (grupo, datos) =>
+    horarioDesdeApi(await pedir(`/groups/${id(grupo)}/schedules`, { method: "POST", cuerpo: horarioHaciaApi(datos) })),
+  // Borra también sus sesiones futuras; las celebradas se quedan.
+  borrarHorario: (grupo, horario) => pedir(`/groups/${id(grupo)}/schedules/${id(horario)}`, { method: "DELETE" }),
+
+  // --- Calendario ---
+  listarCalendario: async (desde, hasta) => {
+    const grupos = await gruposDeTemporada();
+    const [listas, cierres] = await Promise.all([
+      porGrupo(grupos, (g) => pedir(`/groups/${g}/sessions?from=${desde}&to=${hasta}`)),
+      pedir(`/closures?from=${desde}&to=${hasta}`),
+    ]);
+    return { sesiones: listas.flat().map(sesionCalendarioDesdeApi), cierres: cierres.map(cierreDesdeApi) };
+  },
+  cancelarSesion: async (sesion, motivo) =>
+    sesionCalendarioDesdeApi(await pedir(`/sessions/${id(sesion)}/cancellation?reason=${id(motivo)}`, { method: "POST" })),
+  reactivarSesion: async (sesion) =>
+    sesionCalendarioDesdeApi(await pedir(`/sessions/${id(sesion)}/reactivation`, { method: "POST" })),
+  // Devuelve cuántas sesiones ha cancelado: un error de fechas puede tumbar muchas.
+  crearCierre: async (datos) => {
+    const cierre = await pedir("/closures", { method: "POST", cuerpo: cierreHaciaApi(datos) });
+    return { cierre: cierreDesdeApi(cierre), canceladas: cierre.cancelledSessions ?? 0 };
+  },
+  borrarCierre: (cierre) => pedir(`/closures/${id(cierre)}`, { method: "DELETE" }),
+
+  // --- Informes ---
+  informeGrupo: async (grupo, desde, hasta) => {
+    const rango = `from=${desde}&to=${hasta}`;
+    const [informe, rachas] = await Promise.all([
+      pedir(`/reports/attendance/group/${id(grupo)}?${rango}`),
+      pedir(`/reports/attendance/group/${id(grupo)}/gaps?${rango}`),
+    ]);
+    return informeDesdeApi(informe, rachas);
+  },
+  pendientesDeRegistrar: async () => pendientesDesdeApi(await pedir("/reports/attendance/pending")),
+  // Separador ";" y coma decimal: abre bien en Excel en español.
+  exportarAsistencia: async (grupo, desde, hasta) => ({
+    contenido: await pedir(`/reports/attendance/group/${id(grupo)}/export?from=${desde}&to=${hasta}`, { archivo: true }),
+    tipo: "text/csv",
+  }),
+
+  // --- Datos de un atleta ---
+  exportarAtleta: async (atleta) => ({
+    contenido: await pedir(`/athletes/${id(atleta)}/export`, { archivo: true }),
+    tipo: "application/json",
+  }),
+  // `via`: "familia" (con vínculo) o "admin" (cualquier atleta del club).
+  listarMoviles: async (atleta, via) =>
+    (await pedir(`${via === "familia" ? "/me" : ""}/athletes/${id(atleta)}/app-devices`)).map(movilDesdeApi),
+  desactivarMovil: (atleta, movil, via) =>
+    pedir(`${via === "familia" ? "/me" : ""}/athletes/${id(atleta)}/app-devices/${id(movil)}`, { method: "DELETE" }),
+
+  // --- Zona de familias ---
+  listarMisAtletas: async () => (await pedir("/athlete-links/my-athletes")).map(vinculoDesdeApi),
+  canjearClave: async (clave) =>
+    vinculoDesdeApi(await pedir("/athlete-links/redeem", { method: "POST", cuerpo: { key: clave.trim() } })),
+  // El código solo se entrega esta vez: no se guarda en ningún sitio.
+  generarActivacion: async (atleta) =>
+    activacionDesdeApi(await pedir(`/me/athletes/${id(atleta)}/app-activation`, { method: "POST" })),
 
   listarNoticias: async () =>
     (await pedirTodo(rutaNoticias, { sort: "publishedAt,desc" }, { publica: true })).map((n) => noticiaDesdeApi(n, urlApi)),
@@ -160,6 +254,7 @@ export const repositorioApi = {
   cerrarSesion: async () => {
     await pedir("/auth/logout", { method: "POST" }).catch(() => {});
     tokens.guardar(null);
+    temporadaElegida = null;
     return { cerrada: true };
   },
   // Avisa cuando la sesión termina sola o se cierra en otra pestaña. Devuelve cómo dejar de avisar.

@@ -47,3 +47,58 @@ export const siguienteEstado = { undefined: "presente", presente: "ausente", aus
 
 // El mínimo de la API; el resto de motivos los da ella en su mensaje.
 export const CONTRASENA_MINIMA = 12;
+
+// --- Bloque 3: temporadas, grupos, calendario e informes ---
+
+// Los enumerados de la API, con el texto que se enseña. Los usan los formularios y los dos repositorios.
+export const categoriasGrupo = {
+  PREBENJAMIN: "Prebenjamín", BENJAMIN: "Benjamín", ALEVIN: "Alevín", INFANTIL: "Infantil",
+  JUNIOR: "Júnior", ABSOLUTO: "Absoluto", MASTER: "Máster",
+};
+export const nivelesGrupo = { INICIACION: "Iniciación", PERFECCIONAMIENTO: "Perfeccionamiento", COMPETICION: "Competición" };
+
+// Sin texto libre: la API no tiene dónde guardarlo (contratos-api §3).
+export const motivosCancelacion = {
+  HOLIDAY: "Festivo", POOL_CLOSURE: "Cierre de la piscina", WEATHER: "Meteorología",
+  COACH_UNAVAILABLE: "Sin técnico disponible", COMPETITION: "Competición", OTHER: "Otro motivo",
+};
+
+export const modalidades = { agua: "Agua", seco: "Seco" };
+
+// Lunes primero, como en la piscina.
+export const diasSemana = ["L", "M", "X", "J", "V", "S", "D"];
+export const nombresDia = { L: "Lunes", M: "Martes", X: "Miércoles", J: "Jueves", V: "Viernes", S: "Sábado", D: "Domingo" };
+
+const dos = (n) => String(n).padStart(2, "0");
+// "2026-12-14" en hora local; toISOString daría el día anterior de madrugada.
+export const fechaIso = (d) => `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+export const deIso = (iso) => new Date(`${iso}T12:00`);
+export const sumarDias = (iso, n) => {
+  const d = deIso(iso);
+  d.setDate(d.getDate() + n);
+  return fechaIso(d);
+};
+// Letra del día de una fecha: "2026-12-14" -> "L".
+export const letraDia = (iso) => diasSemana[(deIso(iso).getDay() + 6) % 7];
+
+// "2026/2027" de la temporada que empieza ese año.
+export const nombreTemporada = (anio) => `${anio}/${anio + 1}`;
+
+// 0.8254 -> "83 %". Sin sesiones la API manda null.
+export const porcentaje = (tasa) => (tasa == null ? "—" : `${Math.round(tasa * 100)} %`);
+
+// Las semanas (de lunes a domingo) que cubren un mes. `mes`: "2026-12".
+export function semanasDelMes(mes) {
+  const primero = deIso(`${mes}-01`);
+  const inicio = sumarDias(`${mes}-01`, -((primero.getDay() + 6) % 7));
+  const semanas = [];
+  for (let dia = inicio; dia.slice(0, 7) <= mes; ) {
+    const semana = Array.from({ length: 7 }, (_, i) => sumarDias(dia, i));
+    semanas.push(semana);
+    dia = sumarDias(dia, 7);
+  }
+  return semanas;
+}
+
+// Un cierre afecta a una fecha si cae entre sus dos días, ambos incluidos.
+export const cierreDe = (cierres, fecha) => cierres.find((c) => c.inicio <= fecha && fecha <= c.fin) ?? null;

@@ -49,8 +49,10 @@ src/
   datos/        datos de ejemplo, solo los usa el repositorio simulado
   dominio.js    reglas pequeñas: categoría por año, menor de edad, ciclo de asistencia
   componentes/  piezas compartidas (Lateral, Cuerda, Etiqueta, Estado, Desplegable, Dialogo, Notificacion,
-                Comentarios, FormularioAtleta, AltaTutor, ClaveVinculacion, DocumentosAtleta)
-  paginas/      Acceso, Panel, Atletas, Grupos, Asistencia, Noticias
+                Comentarios, FormularioAtleta, AltaTutor, ClaveVinculacion, DocumentosAtleta,
+                GestionGrupo, Temporadas, ActivacionApp, Moviles)
+  paginas/      Acceso, Panel, Atletas, Grupos, Asistencia, Calendario, Informes, Noticias, Familia
+  descargas.js  guarda en el equipo los CSV y JSON que devuelve el repo
   estilos/      base.css, todos los estilos
   club.js       el club elegido y sus imágenes
 clubes/<club>/  colores.css, club.js e imagenes/: lo que cambia de un club a otro (ver clubes/README.md)
@@ -60,6 +62,9 @@ Cada club tiene su propio dominio, así que la interfaz es de **un solo club** y
 selector de club: `VITE_CLUB` elige la carpeta de `clubes/` de cada despliegue. `VITE_CLUB_SLUG`,
 `VITE_CLUB_NOMBRE` y `VITE_CLUB_LOCALIDAD` la corrigen en local (`.env.api`). Lo que va sin token manda el slug: `listarNoticias` en la ruta, `iniciarSesion` y
 `crearCuenta` en el cuerpo.
+
+La temporada que se mira la elige el lateral (`repo.elegirTemporada`); al cambiarla, las pantallas
+vuelven a cargar. El panel y la asistencia usan siempre la **activa**: hoy se entrena en esa.
 
 ## Convenciones
 

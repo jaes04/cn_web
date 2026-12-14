@@ -1,12 +1,13 @@
 // De las respuestas de cn_servicies a las formas que usan las pantallas. Funciones puras.
+import { fechaIso, categoriasGrupo, nivelesGrupo, letraDia } from "../dominio.js";
+
+export { fechaIso };
 
 // "18:30:00" -> "18:30"
 const hora = (h) => h.slice(0, 5);
 const franja = (s) => `${hora(s.startTime)}–${hora(s.endTime)}`;
 
 const dos = (n) => String(n).padStart(2, "0");
-// En hora local: toISOString daría el día anterior de madrugada.
-export const fechaIso = (d) => `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
 const aFecha = (iso) => new Date(`${iso}T12:00`);
 const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -30,21 +31,59 @@ export const usuarioDesdeApi = (u) => ({
 
 // --- Grupos y horarios ---
 
-const categorias = {
-  PREBENJAMIN: "Prebenjamín", BENJAMIN: "Benjamín", ALEVIN: "Alevín", INFANTIL: "Infantil",
-  JUNIOR: "Júnior", ABSOLUTO: "Absoluto", MASTER: "Máster",
-};
-const niveles = { INICIACION: "Iniciación", PERFECCIONAMIENTO: "Perfeccionamiento", COMPETICION: "Competición" };
-
 export const grupoDesdeApi = (g) => ({
   id: g.id,
   nombre: g.name,
-  descripcion: categorias[g.category] ?? g.category,
-  nivel: niveles[g.level] ?? g.level,
+  temporada: g.seasonId,
+  descripcion: categoriasGrupo[g.category] ?? g.category,
+  nivel: nivelesGrupo[g.level] ?? g.level,
   tecnico: g.coachUsername ?? "Sin técnico",
+  // Para el formulario de edición.
+  categoria: g.category,
+  codigoNivel: g.level,
+  plazas: g.maxSlots ?? null,
+  miembros: g.memberCount ?? 0,
+  tecnicoId: g.coachId ?? null,
+  ayudantes: (g.assistantCoaches ?? []).map((a) => a.id),
 });
 
+// `assistantCoachIds` sustituye a los que hubiera: se manda siempre la lista entera.
+export const grupoHaciaApi = (d, temporada) => ({
+  seasonId: temporada,
+  name: d.nombre.trim(),
+  category: d.categoria,
+  level: d.codigoNivel,
+  maxSlots: d.plazas === "" || d.plazas == null ? null : Number(d.plazas),
+  coachId: d.tecnicoId || null,
+  assistantCoachIds: d.ayudantes ?? [],
+});
+
+export const temporadaDesdeApi = (t) => ({ id: t.id, nombre: t.name, inicio: t.startDate, fin: t.endDate, activa: t.active });
+export const temporadaHaciaApi = (d) => ({ name: d.nombre.trim(), startDate: d.inicio, endDate: d.fin });
+
 const letras = { MONDAY: "L", TUESDAY: "M", WEDNESDAY: "X", THURSDAY: "J", FRIDAY: "V", SATURDAY: "S", SUNDAY: "D" };
+const diasApi = Object.fromEntries(Object.entries(letras).map(([api, letra]) => [letra, api]));
+const modalidadDe = (m) => (m === "DRYLAND" ? "seco" : "agua");
+const modalidadHaciaApi = (m) => (m === "seco" ? "DRYLAND" : "SWIMMING");
+
+export const horarioDesdeApi = (h) => ({
+  id: h.id,
+  dia: letras[h.dayOfWeek],
+  inicio: hora(h.startTime),
+  fin: hora(h.endTime),
+  modalidad: modalidadDe(h.modality),
+  desde: h.validFrom,
+  hasta: h.validUntil ?? null,
+});
+
+export const horarioHaciaApi = (d) => ({
+  dayOfWeek: diasApi[d.dia],
+  startTime: `${d.inicio}:00`,
+  endTime: `${d.fin}:00`,
+  modality: modalidadHaciaApi(d.modalidad),
+  validFrom: d.desde,
+  validUntil: d.hasta || null,
+});
 
 // Horarios de un grupo -> { L: "18:30–20:00", ... }. Dos el mismo día van en la misma casilla.
 export const semanaDesdeApi = (lista) => {
@@ -237,3 +276,88 @@ export const comentarioDesdeApi = (c) => ({
   texto: c.content,
   fecha: c.createdAt,
 });
+
+// --- Calendario ---
+
+const estadosSesion = { SCHEDULED: "prevista", DONE: "celebrada", CANCELLED: "cancelada" };
+
+export const sesionCalendarioDesdeApi = (s) => ({
+  id: s.id,
+  grupo: s.groupId,
+  fecha: s.date,
+  dia: letraDia(s.date),
+  inicio: hora(s.startTime),
+  fin: hora(s.endTime),
+  modalidad: modalidadDe(s.modality),
+  estado: estadosSesion[s.status] ?? s.status,
+  motivo: s.cancellationReason ?? null,
+  suelta: Boolean(s.oneOff),
+});
+
+export const cierreDesdeApi = (c) => ({
+  id: c.id,
+  inicio: c.startDate,
+  fin: c.endDate,
+  motivo: c.reason,
+  modalidad: c.modality ? modalidadDe(c.modality) : null,
+});
+
+// `modalidad` null: cierra agua y seco.
+export const cierreHaciaApi = (d) => ({
+  startDate: d.inicio,
+  endDate: d.fin,
+  reason: d.motivo,
+  modality: d.modalidad ? modalidadHaciaApi(d.modalidad) : null,
+});
+
+// --- Informes ---
+
+const filaInforme = (a) => ({
+  id: a.athleteId,
+  nombre: a.athleteName ?? "Atleta suprimido",
+  sesiones: a.sessions,
+  presente: a.present,
+  tarde: a.late,
+  ausente: a.absent,
+  justificada: a.excused,
+  sinMarcar: a.unrecorded,
+  tasa: a.attendanceRate,
+});
+
+// El informe del grupo y sus rachas de ausencias, juntos.
+export const informeDesdeApi = (informe, rachas = []) => ({
+  desde: informe.from,
+  hasta: informe.to,
+  sesiones: informe.sessions,
+  tasa: informe.attendanceRate,
+  atletas: informe.athletes.map(filaInforme).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
+  // A nadie se le pasó lista: no cuentan como falta, se enseñan aparte.
+  sinLista: informe.sessionsWithoutRoster.map((s) => s.date).sort(),
+  rachas: rachas.map((r) => ({
+    id: r.athleteId,
+    nombre: r.athleteName ?? "Atleta suprimido",
+    ausencias: r.consecutiveAbsences,
+    ultima: r.lastAttendedOn ?? null,
+  })),
+});
+
+export const pendientesDesdeApi = (p) => ({
+  total: p.total,
+  sesiones: [
+    ...p.sessionsWithoutRoster.map((s) => ({ id: s.sessionId, fecha: s.date, grupo: s.groupName, sinMarcar: null })),
+    ...p.incompleteRosters.map((s) => ({ id: s.sessionId, fecha: s.date, grupo: s.groupName, sinMarcar: s.unrecorded })),
+  ].sort((a, b) => b.fecha.localeCompare(a.fecha)),
+});
+
+// --- App del atleta ---
+
+// Las fechas de los móviles llevan zona (UTC), a diferencia del resto: van tal cual a new Date().
+export const movilDesdeApi = (m) => ({ id: m.id, nombre: m.deviceName, alta: m.createdAt, ultimoUso: m.lastSeenAt ?? null });
+
+export const vinculoDesdeApi = (v) => ({
+  id: v.athleteId,
+  nombre: v.athleteFullName,
+  tipo: v.type === "TUTOR" ? "tutor" : "atleta",
+});
+
+export const activacionDesdeApi = (a) => ({ codigo: a.code, caduca: a.expiresAt });

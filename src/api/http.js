@@ -61,8 +61,8 @@ async function errorDe(respuesta) {
   });
 }
 
-// `publica`: sin token y sin renovar.
-export async function pedir(ruta, { method = "GET", cuerpo, publica = false, reintento = false } = {}) {
+// `publica`: sin token y sin renovar. `archivo`: devuelve el cuerpo como Blob (CSV, JSON para descargar).
+export async function pedir(ruta, { method = "GET", cuerpo, publica = false, archivo = false, reintento = false } = {}) {
   const acceso = publica ? null : tokens.leer()?.acceso;
   let respuesta;
   try {
@@ -80,7 +80,7 @@ export async function pedir(ruta, { method = "GET", cuerpo, publica = false, rei
 
   if (respuesta.status === 401 && !publica) {
     if (!reintento && acceso && (await renovarUnaVez(acceso))) {
-      return pedir(ruta, { method, cuerpo, reintento: true });
+      return pedir(ruta, { method, cuerpo, archivo, reintento: true });
     }
     // Si los tokens ya son otros, los puso otra pestaña: no se tocan.
     if (tokens.leer()?.acceso === acceso) tokens.guardar(null);
@@ -88,6 +88,7 @@ export async function pedir(ruta, { method = "GET", cuerpo, publica = false, rei
     throw new ErrorApi("La sesión ha caducado. Vuelve a entrar", { estado: 401 });
   }
   if (!respuesta.ok) throw await errorDe(respuesta);
+  if (archivo) return respuesta.blob();
   if (respuesta.status === 204) return null;
   const texto = await respuesta.text();
   return texto ? JSON.parse(texto) : null;

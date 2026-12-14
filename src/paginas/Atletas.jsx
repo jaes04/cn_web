@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from "react";
 import { useLocation } from "react-router-dom";
-import { Search, ChevronLeft, ShieldCheck, UserPlus, Pencil } from "lucide-react";
+import { Search, ChevronLeft, ShieldCheck, UserPlus, Pencil, Download } from "lucide-react";
 import { repo } from "../api/index.js";
 import { usarDatos } from "../api/usarDatos.js";
 import { categoria, categorias, generos, esMenor, necesitaConsentimiento, certificadoPronto, nombreGrupo, esCuerpoTecnico } from "../dominio.js";
@@ -13,6 +13,8 @@ import AltaTutor from "../componentes/AltaTutor.jsx";
 import ClaveVinculacion from "../componentes/ClaveVinculacion.jsx";
 import DocumentosAtleta from "../componentes/DocumentosAtleta.jsx";
 import Notificacion from "../componentes/Notificacion.jsx";
+import Moviles from "../componentes/Moviles.jsx";
+import { guardarArchivo, enNombreDeArchivo } from "../descargas.js";
 
 const filtrosIniciales = { grupo: "todos", categoria: "todas", anio: "todos", genero: "todos" };
 
@@ -78,6 +80,17 @@ export default function Atletas({ usuario }) {
   const altaAtletaGuardada = (nuevo) => {
     setSeleccion(nuevo.id);
     trasGuardar({ titulo: `Alta completada: ${nuevo.nombre}`, detalle: nuevo.aviso });
+  };
+
+  // Para atender una solicitud de acceso o portabilidad: todos sus datos en un archivo.
+  const exportar = async (ficha) => {
+    try {
+      const { contenido, tipo } = await repo.exportarAtleta(ficha.id);
+      guardarArchivo(contenido, `atleta-${enNombreDeArchivo(ficha.nombre)}.json`, tipo);
+      setAviso({ titulo: `Datos de ${ficha.nombre} descargados`, detalle: "Contienen datos personales: guárdalos solo mientras atiendes la solicitud." });
+    } catch (e) {
+      setAviso({ titulo: "No se pudieron exportar los datos", detalle: e.message });
+    }
   };
 
   const altaTutorGuardada = (tutor, menor) =>
@@ -199,6 +212,9 @@ export default function Atletas({ usuario }) {
                 <button className="boton boton--fantasma" onClick={() => setVentana("editar")}>
                   <Pencil size={15} strokeWidth={2.2} /> Editar datos
                 </button>
+                <button className="boton boton--fantasma" onClick={() => exportar(atleta)}>
+                  <Download size={15} strokeWidth={2.2} /> Exportar datos
+                </button>
               </div>
             )}
 
@@ -213,6 +229,8 @@ export default function Atletas({ usuario }) {
             </dl>
 
             <DocumentosAtleta key={`documentos-${atleta.id}`} atleta={atleta} />
+
+            {usuario.admin && <Moviles key={`moviles-${atleta.id}`} atleta={atleta.id} via="admin" />}
 
             {tecnico &&
               (esMenor(atleta.nacimiento) ? ["atleta", "tutor"] : ["atleta"]).map((tipo) => (

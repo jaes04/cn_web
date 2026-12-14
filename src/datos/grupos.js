@@ -1,9 +1,16 @@
+// `tecnicoId`: uno de los técnicos de abajo. `categoria` y `codigoNivel`: los enumerados de la API.
+export const tecnicos = [
+  { id: "u1", nombre: "Marta Ibáñez" },
+  { id: "u2", nombre: "Diego Serrano" },
+  { id: "u3", nombre: "Nuria Cano" },
+];
+
 export const grupos = [
-  { id: "g1", nombre: "Grupo 1", descripcion: "Absoluto", tecnico: "Marta Ibáñez", nivel: "Competición" },
-  { id: "g2", nombre: "Grupo 2", descripcion: "Infantil", tecnico: "Marta Ibáñez", nivel: "Competición" },
-  { id: "g3", nombre: "Grupo 3", descripcion: "Alevín", tecnico: "Diego Serrano", nivel: "Iniciación" },
-  { id: "g4", nombre: "Grupo 4", descripcion: "Benjamín", tecnico: "Diego Serrano", nivel: "Escuela" },
-  { id: "g5", nombre: "Grupo 5", descripcion: "Máster", tecnico: "Nuria Cano", nivel: "Adultos" },
+  { id: "g1", nombre: "Grupo 1", categoria: "ABSOLUTO", codigoNivel: "COMPETICION", plazas: 12, tecnicoId: "u1", ayudantes: [] },
+  { id: "g2", nombre: "Grupo 2", categoria: "INFANTIL", codigoNivel: "COMPETICION", plazas: 14, tecnicoId: "u1", ayudantes: ["u2"] },
+  { id: "g3", nombre: "Grupo 3", categoria: "ALEVIN", codigoNivel: "INICIACION", plazas: 12, tecnicoId: "u2", ayudantes: [] },
+  { id: "g4", nombre: "Grupo 4", categoria: "BENJAMIN", codigoNivel: "INICIACION", plazas: 10, tecnicoId: "u2", ayudantes: [] },
+  { id: "g5", nombre: "Grupo 5", categoria: "MASTER", codigoNivel: "PERFECCIONAMIENTO", plazas: null, tecnicoId: "u3", ayudantes: [] },
 ];
 
 export const dias = ["L", "M", "X", "J", "V", "S"];

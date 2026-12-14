@@ -9,7 +9,7 @@ clubes/cn-jaes/
   imagenes/
     escudo           logo, en el menú y en el acceso
     pestana          icono de la pestaña del navegador
-    menu/            panel, atletas, grupos, asistencia y noticias
+    menu/            panel, atletas, grupos, asistencia, calendario, informes, noticias y familia
 ```
 
 ## Crear otro club
